@@ -4,15 +4,15 @@ schema_version = 2
 name = "pudding"
 soc = "SM8850"
 soc_source = "sm8850"
-os_profile = "ios-27.0.1-24A446"
+os_profile = "ios-27.3-24C69"
 # Live device 2026-10-27..2026-12-12: Xiaomi 17 (pudding, SM8850 Oryon, 16 GB RAM).
 # 2026-12-12 [PUPAC] 8-core hardware pass (7f6a06bd): EL1, APA3=5 (QARMA3+FEAT_FPAC), GPA3=1, BTI=1,
 # 10/10 APIA..APGA keys_miss=0, pacia/autia/pacga pass=8/8 on all Oryon cores.
-description = "Xiaomi 17 (pudding, qcom,canoe, SM8850) — iOS 27.0.1 (24A446, arm64e, iPhone17,2) bring-up"
+description = "Xiaomi 17 (pudding, SM8850) — iOS 27.3 (24C69, arm64e, iPhone18,3) offline bring-up"
 kit = "pudding"
 
 [components]
-# Stage 0 (iOS 27.0.1 arm64e kernel + fileset prelink + AppleKeyStoreState key wrapping).
+# Stage 0 baseline. No 24C69 boot qualification.
 # Storage (SM8850 pinned-file ShengUfs), GopFramebuffer 27, touch/buttons, DPU, Adreno 840v2,
 # and WCN7860 Wi-Fi are layered on in Stages 1-4 once Stage 0 kernel entry is device-verified.
 include = ["ArmDTPlatform", "ArmCpu", "XnuPrelink", "DarwinBoot", "AppleKeyStoreState"]
@@ -49,7 +49,7 @@ ENABLE_SECUREBOOT = "1"
 DEVICE_MODEL = "pudding"
 MEMORY_PROTECTION = "TRUE"
 SHIP_MODE = "FALSE"
-BUILDID_STRING = "pudding-ios27"
+BUILDID_STRING = "pudding-24C69"
 
 [userdata]
 # MEASURED on the live device (2026-10-27): userdata GPT range (4096 B sectors).
@@ -63,7 +63,7 @@ windows = [{ name = "OS", component = "OS" }, { name = "SystemOS", component = "
 volume = "PUDDINGESP"
 size_mib = 96
 loader = "firmware"
-title = "iOS 27"
+title = "iOS 27.3 (24C69)"
 timeout = 10
 dram_size = "0x140000000"
 kernel_args = [
@@ -73,9 +73,10 @@ kernel_args = [
 ]
 
 [payload.adt]
-chip_id = "0x8140"
+chip_id = "0x8150"
 owned_memory_size = "0x130000000"
-root_match_volume_uuid = "E3F4AED0-4454-4D5B-833C-E27E99C4F67B"
+# From 24C69 APFS volume metadata, not the container ID. Confirm raw image before packaging.
+root_match_volume_uuid = "398D7FA0-640A-4DA1-A43E-C4528D74FDAF"
 packed_data_ramdisk = false
 persistent_data = false
 unique_chip_id = "required"

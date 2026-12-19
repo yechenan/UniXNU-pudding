@@ -1,0 +1,102 @@
+name: Pudding 24C69 input audit and strict prelink
+on:
+  push:
+    branches: [ios27-24C69]
+    paths:
+      - '.github/workflows/macos-24c69.yml'
+      - 'board.toml'
+      - 'profiles/os/ios-27.3-24C69/**'
+      - 'scripts/check-24c69.py'
+      - 'patches/xnu-12377/**'
+      - 'configs/pudding_ios27_defconfig'
+  workflow_dispatch:
+    inputs:
+      prelink:
+        description: Build development kernel and inspect mapping (not a boot release)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: pudding-24c69-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: macos-26
+    timeout-minutes: 120
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      UNIXNU_IPSW_JOBS: '4'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: device
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: UniXNU/UniXNU
+          ref: 7b1237932be1c66c85b39ddb702e1473deb1cc3b
+          path: UniXNU
+          submodules: recursive
+          persist-credentials: false
+      - name: Select only the new OS profile
+        run: |
+          set -euo pipefail
+          mkdir reports
+          test ! -e UniXNU/profiles/os/ios-27.3-24C69
+          cp -R device/profiles/os/ios-27.3-24C69 UniXNU/profiles/os/
+          git -C device rev-parse HEAD > reports/device.txt
+          git -C UniXNU rev-parse HEAD > reports/builder.txt
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+          python3 -c 'import tomllib'
+      - name: Verify donor files using only selected IPSW ranges
+        working-directory: UniXNU
+        run: |
+          set -euo pipefail
+          d="$GITHUB_WORKSPACE/device"
+          args=(-D "$d" --local-module "soc:sm8850=$d/soc/sm8850")
+          ./unixnu defconfig pudding_ios27_defconfig "${args[@]}"
+          ./unixnu status --json "${args[@]}" > ../reports/status.json
+          ./unixnu ipsw fetch "${args[@]}"
+          python3 "$d/scripts/check-24c69.py" ../reports/status.json | tee ../reports/inputs.json
+          ./unixnu userdata --dry-run "${args[@]}" | tee ../reports/windows.log
+      - name: Build and record strict mapping diagnostics only
+        if: ${{ github.event_name == 'push' || inputs.prelink }}
+        working-directory: UniXNU
+        run: |
+          set -euo pipefail
+          brew install llvm lld cmake ninja dtc mtools
+          if ! command -v unifdef >/dev/null; then
+            brew install unifdef
+            export PATH="$(brew --prefix unifdef)/bin:$PATH"
+          fi
+          export PATH="$(brew --prefix llvm)/bin:$(brew --prefix lld)/bin:$PATH"
+          d="$GITHUB_WORKSPACE/device"
+          args=(-D "$d" --local-module "soc:sm8850=$d/soc/sm8850")
+          ./unixnu fetch "${args[@]}"
+          ./unixnu build kernel "${args[@]}" 2>&1 | tee ../reports/kernel-build.log
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          p=pathlib.Path('out/pudding/ios-27.3-24C69/pudding_ios27/kernel')
+          r=json.loads((p/'kernel.json').read_text())
+          pins=json.loads(pathlib.Path('../reports/inputs.json').read_text())
+          if not (r['inputs']['kernelcache_sha256']==pins['verified_files']['kernelcache.decompressed']
+                  and r['candidate_sha256']==hashlib.sha256((p/'kernel.macho').read_bytes()).hexdigest()
+                  and sorted(r['closure'])==pins['closure'] and r['mapping_complete'] is True
+                  and r['allow_missing'] is False and not r['missing'] and not r['stubbed']):
+              raise SystemExit('Strict mapping criteria not met; inspect reports')
+          print('Mapping only; no runtime qualification')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pudding-24C69-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 5
+          path: |
+            reports/
+            UniXNU/out/pudding/ios-27.3-24C69/pudding_ios27/logs/*.log
+            UniXNU/out/pudding/ios-27.3-24C69/pudding_ios27/kernel/*.json

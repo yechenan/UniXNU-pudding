@@ -1,0 +1,6 @@
+# OS patch paths for xnu-12377.121.6, one per line in application order.
+# Compatibility baseline only; Darwin 27.3 ABI unverified.
+arch:../../../patches/xnu-12377/zzz-boot-progress.patch
+arch:../../../patches/xnu-12377/darwin26-syscalls.patch
+arch:../../../patches/xnu-12377/darwin26-kpi.patch
+arch:../../../patches/xnu-12377/darwin26-shared-region.patch
