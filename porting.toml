@@ -3,21 +3,21 @@ schema_version = 1
 [device]
 name = "pudding"
 soc = "SM8850"
-os_profile = "ios-27.0.1-24A446"
-summary = "Xiaomi 17 (pudding / SM8850, iOS 27.0.1 24A446 arm64e iPhone17,2 bring-up branch). All 8 Oryon cores hardware-verified for EL1 PAC (7f6a06bd: APA3=5 QARMA3+FEAT_FPAC, GPA3=1, BTI=1, 10/10 APIA..APGA keys_miss=0, pacia/autia/pacga pass=8/8). Stage 0 builds arm64e xnu-12377 + iPhone17,2 24A446 MH_FILESET prelink on macos-26 CI; main branch preserves the full iPadOS 17.7.11 21H461 desktop/GPU/Wi-Fi baseline."
+os_profile = "ios-27.3-24C69"
+summary = "Xiaomi 17 (pudding / SM8850), iOS 27.3 24C69, iPhone18,3 V57AP arm64e. Input checks only. Older 21H461 and 24A446 hardware results below are historical references, not device qualification for this target."
 
 [[area]]
 id = "configuration"
 status = "implemented"
-components = ["ArmDTPlatform", "ArmCpu", "SoftwareAES", "XnuPrelink", "DarwinBoot", "AppleKeyStoreState"]
+components = ["ArmDTPlatform", "ArmCpu", "XnuPrelink", "DarwinBoot", "AppleKeyStoreState"]
 paths = ["board.toml", "feeds.toml", "configs/**", "drivers/PuddingAksCallbacks.cpp", "scripts/build-pudding-aks-callbacks.py", "scripts/install-os-profile.sh", "scripts/vendor/AppleKeyStoreState/**", "profiles/**", "soc/**", ".gitmodules", ".github/**", ".gitignore"]
 inputs = [
   "SM8850 SoC inputs dual-verified from live Xiaomi 17 (pudding) DT/DTBO and SM8850 pandora cross-checks.",
-  "iPadOS 17.7.11 (21H461) OS profile with prelinked crypto bootstrap and upgraded AppleKeyStoreState (309cf585) offline compatibility callbacks."
+  "iPhone18,3 24C69 release kernelcache (stock Darwin 27.3.0, xnu-13432.62.1~10) and V57AP device tree. The pinned source baseline is xnu-12377.121.6, not the donor kernel."
 ]
 configuration = [
-  "board.toml selects ArmDTPlatform, ArmCpu, SoftwareAES, RamBlock, XnuPrelink, DarwinBoot, VerifiedRoot, GopFramebuffer and AppleKeyStoreState.",
-  "configs/pudding_defconfig enables CoreCrypto 14, pthread, ARM DT platform, ARMCPU, CONFIG_XNU_NATIVE_AKS_STATE=y, and links libAppleKeyStoreState.a + libPuddingAksCallbacks.a.",
+  "board.toml selects ArmDTPlatform, ArmCpu, XnuPrelink, DarwinBoot and AppleKeyStoreState.",
+  "pudding_ios27_defconfig with local soc:sm8850 and profiles/os/ios-27.3-24C69 resolves 88 ordered patches.",
   ".gitignore excludes generated local proprietary GPU microcode headers (scripts/pudding_adreno840_*_fw.h) while keeping all open-source board drivers tracked."
 ]
 procedure = [
@@ -25,6 +25,7 @@ procedure = [
   "Track all hardware milestones, candidate hashes and runner transcripts in docs/BRINGUP_STATUS.md."
 ]
 findings = [
+  "24C69: pinned UniXNU 7b123793 resolved 30 roots and 38 dependency records in a 302-member fileset. Dependency names do not establish symbol bindings.",
   "2026-10-26: SoC feed sm8850 drafted (UniXNU-sm8850-common local). Board config written from p11u dtbo + pandora cross-checks.",
   "bootimg header v4 confirmed (TWRP BoardConfig BOARD_BOOT_HEADER_VERSION=4, pagesize 4096, boot partition 0x6000000).",
   "2026-11-30: board.toml kernel_args includes sheng-aks=1, offline-key-events=1 and offline-keystore=0 matching drivers/PuddingAksCallbacks.cpp; all three values verified in payload readback.",
@@ -38,8 +39,9 @@ limits = [
   "feeds.toml commit remains REQUIRED_SOC_COMMIT until UniXNU-sm8850-common is published.",
   "RAM-only bring-up builds currently relink audited board objects over the frozen 21H461 baseline rather than a published clean-room release feed."
 ]
-next_action = ["Publish UniXNU-sm8850-common and pin its commit in feeds.toml."]
+next_action = ["Review strict prelink diagnostics for 24C69 without reusing donor-specific 24A446 anchors."]
 evidence = [
+  { kind = "source", reference = "profiles/os/ios-27.3-24C69/profile.toml", result = "24C69 identity, kernelcache pin, source baseline and provisional APFS volume IDs." },
   { kind = "source", reference = "drivers/PuddingAksCallbacks.cpp", result = "Offline AppleKeyStoreState (309cf585) board callbacks and native_aks_device_id() for 21H461 userland." },
   { kind = "source", reference = "scripts/vendor/AppleKeyStoreState/NativeKeyStoreEvents.cpp", result = "Upgraded upstream AppleKeyStoreState 309cf585 software keybag and wrap/unwrap implementation." },
   { kind = "source", reference = "scripts/build-pudding-aks-callbacks.py", result = "Builds libPuddingAksCallbacks.a for the assembled XNU tree." },
@@ -48,8 +50,8 @@ evidence = [
 
 [[area]]
 id = "firmware"
-status = "host-verified"
-components = ["GopFramebuffer"]
+status = "planned"
+components = ["DarwinBoot"]
 paths = ["board.toml", "proprietary-files.txt", "docs/BRINGUP_STATUS.md"]
 inputs = [
   "Pudding UEFI DSC/FDF and Resources/Configs/pudding.toml; UniXNU board.toml expects a 3 MiB SILICIUM_UEFI.fd and boot-image header v4.",
@@ -65,6 +67,7 @@ procedure = [
   "Extract proprietary Adreno 840v2 and WCN7860 firmware files from stock vendor_boot/vendor images and verify SHA-256 hashes against proprietary-files.txt."
 ]
 findings = [
+  "24C69: the payload ADT selects chip 0x8150 and the OS volume UUID from archived APFS metadata. Neither the historical firmware nor the new 96 MiB payload configuration has been qualified for this build.",
   "2026-11-30: Isolated DEBUG firmware build passed (UEFI HEAD 66421cb7bb5694843aec8de1ca3d1de4c20cca38, Mu_Basecore HEAD cfb93724a06ff86ff5ba971413368a7809ee42a5, 3,145,728-byte FV SHA-256 dfb1e5251b226a1a25ce6a5514b23d67f7e6a8edaa68f28a7fb4da05ef1a5d4d).",
   "2026-11-30: UniXNU bootimg embeds the payload FAT in the expanded Android kernel (destination 0xCD000000, limit 0xD1000000, RD_SIZE=0 for UFS root).",
   "2026-12-06/07: RAM-only Android v4 boot wrappers (e572dbba, eec46e74, a0ad1296) booted cleanly via fastboot boot and handed off GOP 1220x2656 @ 0xfc800000 into XNU and iPadOS userland.",
@@ -140,7 +143,7 @@ evidence = []
 
 [[area]]
 id = "storage"
-status = "implemented"
+status = "planned"
 components = ["VerifiedRoot", "RamBlock"]
 paths = ["scripts/pudding_ufs.c.txt", "scripts/pudding_ufs_extents.h", "scripts/patch-pudding-ufs.py", "scripts/patch-pudding-*.py", "scripts/patch-pudding-tz*", "scripts/pudding_rd*", "scripts/*tmpfs*", "scripts/*caches*", "scripts/*tempdirs*", "scripts/pudding_var_*", "scripts/extract-pudding-data-skeleton.py", "scripts/stage-pudding-watchdog.py", "scripts/vendor/logramfs/**", "scripts/vendor/tzramfs/**", "scripts/*ufs*", "scripts/*storage*", "scripts/*userdata*", "scripts/*root*", "scripts/policies/**", "scripts/make-pudding-data-seed.py", "scripts/make-vroot-tables.py", "scripts/stage-pudding-root-policies.py"]
 inputs = [
@@ -156,6 +159,7 @@ procedure = [
   "Boot only with RAM-only fastboot boot via runner; retrieve the pinned log tail read-only from Android after return."
 ]
 findings = [
+  "24C69: the legacy BSD reader expects SHNGROOT v1 with two entries and a GPT OS window; the proposed v2 layout has two raw APFS windows and two tables. Do not reuse old extents or persistent log writes. Raw disk digests and policies are still pending.",
   "2026-11-11: Compact signed-prefix BSD VerifiedRoot integration and staging bounce-lock bounds fixes passed host tests and ARM64 focused compilation.",
   "2026-11-30: Provider-integrated isolated v3 staging installed real APFS, owner-manifest, and fbcon log-ring providers; isolated XNU link and prelink passed.",
   "2026-12-06 (e572dbba, RAM-only hardware pass): tmpfs /private/var overlay with PUTMP mobile attr rc=0 (501:501 01777) and [PULITE] disabled.plist (32 entries, rc=0) eliminated all 69 prior daemon crashes ([PUCRASH-PC]=0, [PUCRASH-CI]=0, [PUCRASH-DYLD]=0) and booted cleanly into iPadOS 17.7.11 Hello with zero log wrap (251 KB / 7,416 lines).",
@@ -367,7 +371,7 @@ evidence = [
 
 [[area]]
 id = "packaging"
-status = "implemented"
+status = "planned"
 components = []
 paths = ["scripts/*payload*", "scripts/*image*", "scripts/*flash*", "patches/**", "package/Kit.toml"]
 inputs = ["21H461 System and Cryptex inputs are locally verified. RAM-only Android v4 boot wrappers package prelinked kernel, ADT, trustcache, and unixnu.toml without modifying phone partitions or slots."]
@@ -379,6 +383,7 @@ procedure = [
   "Run offline prelink, Android bootimg wrapper, FAT member/ADT readback audit, and runner dry-run gate before any authorized single RAM-only fastboot boot."
 ]
 findings = [
+  "24C69: strict prelink diagnostics only. The new workflow does not package a firmware, userdata or boot image.",
   "2026-11-30: Fixture-only payload v3 FAT round-trip and dense RAMDisk ADT verified.",
   "2026-12-06/07: Added 0004-pudding-apple-keystore-state.patch and 0005-pudding-dt-interrupt-null-guards.patch; audited RAM-only wrappers e572dbba, eec46e74, and a0ad1296 (including lossless RAM-only ADT identity round-trip with byte-identical trustcache) booted cleanly via single fastboot boot.",
   "2026-12-11 (4e735228): Extended lossless ADT round-trip packaging to inject /arm-io/wlan and /chosen/mac-address-wifi0 while keeping trustcache byte-identical and Android slot _a completely untouched.",
@@ -404,8 +409,9 @@ components = []
 paths = ["scripts/check-*", "scripts/probe-*", "scripts/audit-*", "scripts/read-*", "scripts/prepare-*", "scripts/*watchdog*", "scripts/*stall*", "scripts/*usb*", "scripts/vendor/qcomusb/**", "drivers/*Watchdog*", "device-dump/**", "scripts/data/**", "package/tests/**", "package/*Tests*", "package/*Diagnostic*", "package/*Probe*", "package/Boot*", "package/linux-log/**", "unixnu.lock"]
 inputs = ["Persistent pinned-tail log ring (257 contiguous 4 KiB blocks after the 2,290,688-block root image boundary), kernel stall/exception tracer (scripts/pudding_stall_trace.c), DWC3 USB audit/CDC scaffolding (scripts/pudding_usb.c, scripts/vendor/qcomusb/), and structured telemetry tags ([PUDISP-HB], [PUDPU], [PUGPU], [PUWIFI-IOC], [PUHID], [PUKEY], [PUTOUCH], [PUSMP], [PUCPU], [PUBATT], [PUSKIP], [PUCRASH-*])."]
 configuration = ["Watchdog compatibility driver (drivers/PuddingWatchdog.cpp), scripts/pudding_stall_trace.c, and staged provider scripts keep early diagnostics non-destructive and auditable."]
-procedure = ["Inspect zero-wrap persistent log rings read-only from Android after each single RAM-only boot and record exact SHA-256 hashes in docs/BRINGUP_STATUS.md."]
+procedure = ["Inspect the macOS 26 reports for the selected device commit, input identities, closure and mapping status. No device I/O is required."]
 findings = [
+  "24C69: scripts/check-24c69.py validates five input files, the board profile, dependency closure and trustcache layouts. The workflow checks mapping separately; neither check boots a device.",
   "2026-11-23: PuddingWatchdog compatibility candidate and 21H461 selector-0 MonitoringDisabled path documented.",
   "2026-12-06/07: Persistent pinned-tail log ring captured complete zero-wrap logs across e572dbba, eec46e74, and a0ad1296.",
   "2026-12-08/11: Added scripts/pudding_stall_trace.c for early-boot deadlock/fault attribution and scripts/pudding_usb.c + scripts/vendor/qcomusb/ for SM8850 DWC3 USB CDC / SMMU Page 0 auditing; persistent zero-wrap log rings captured full GPU/DPU/WCN7860/wifid telemetry across ebd231e6 and 4e735228 (423 KB / 10,185 lines).",
@@ -415,8 +421,9 @@ completion = ["Each claimed milestone has a reproducible command, a matching sou
 limits = [
   "USB CDC live serial enumeration on Windows currently reports Code 43 descriptor failure under SM8850 DWC3; persistent pinned-tail UFS log ring remains the primary verified diagnostic channel."
 ]
-next_action = ["Keep the persistent pinned-tail UFS log ring as the lossless verification channel; revisit SM8850 DWC3 USB PHY/enumeration after Wi-Fi association."]
+next_action = ["Check the first strict-prelink report and audit all write paths before any separately approved RAM test."]
 evidence = [
+  { kind = "source", reference = "scripts/check-24c69.py", result = "Independent donor checks; no runtime status is inferred." },
   { kind = "source", reference = "drivers/PuddingWatchdog.cpp", result = "RAM-only watchdog compatibility driver." },
   { kind = "source", reference = "scripts/pudding_stall_trace.c", result = "Kernel boot-stall and fault diagnostic tracer." },
   { kind = "source", reference = "scripts/pudding_usb.c", result = "SM8850 DWC3 USB controller and apps-smmu Page 0 diagnostic/CDC bring-up helper." },
