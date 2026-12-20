@@ -30,3 +30,24 @@ jobs:
           path: second
       - name: Compare input identities and unresolved reference groups
         run: python3 -I scripts/audit-24c69-reports.py first second
+  deep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50519764370
+          name: pudding-24C69-diagnostics-50519764370-1
+          path: first
+      - uses: actions/download-artifact@v5
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50576142400
+          name: pudding-24C69-diagnostics-50576142400-1
+          path: second
+      - name: Inspect recorded conflicts and build logs without rebuilding
+        run: python3 -I scripts/audit-24c69-reports.py first second --deep

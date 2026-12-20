@@ -88,7 +88,58 @@ def compare(a,b):
     groups.extend(f'missing-detail {index}/{len(chunks)} {chunk}' for index,chunk in enumerate(chunks,1))
     return groups
 
+def pack(items,limit=3800):
+    """Join diagnostic items into notices that GitHub will not truncate."""
+    chunks=[]; current=[]; size=0
+    for item in items:
+        if current and size+len(item)+4>limit:
+            chunks.append(' || '.join(current)); current=[]; size=0
+        current.append(item); size+=len(item)+4
+    if current: chunks.append(' || '.join(current))
+    return chunks
+
+def deep(base,revision):
+    pairs,metrics,r,stats=audit(base,revision)
+    mapping=json.loads(read(base,KERNEL+'/kernel.map.json'))
+    missing={target for _,target in pairs}
+    functions=mapping['functions']
+    reverse={v['native']:o for o,v in functions.items()}
+    conflicts=mapping.get('conflicts',[])
+    by_via=Counter(c['via'] for c in conflicts)
+    overlap=[c for c in conflicts if int(c['orig'],16) in missing]
+    lines=[f'deep-conflicts recorded={len(conflicts)} missing-overlap={len(overlap)} by-via='+
+           json.dumps(dict(sorted(by_via.items()))),
+           f'deep-map-functions={len(functions)} deep-missing-targets={len(missing)}']
+    for c in overlap:
+        orig=c['orig']; native=c['native']; holder=reverse.get(native)
+        held=functions.get(holder,{}) if holder else {}
+        lines.append(f'deep-conflict orig={orig} candidate={native} via={c["via"]} holder={holder} '+
+                     f'name={held.get("name")} native-addend={held.get("addend")}')
+    files=[]
+    for path in sorted(base.rglob('*')):
+        if path.is_file():
+            files.append(f'{path.relative_to(base).as_posix()}={path.stat().st_size}')
+    lines.append('deep-files '+' || '.join(files))
+    log=base/'reports/kernel-build.log'
+    if log.is_file():
+        keys=('functions:','data:','reviewed anchors','reference symbol anchors','reference order anchors',
+              'string anchors','PAC checked shape anchors','kext-facing targets named','pure leaves',
+              'conflicts:','Incomplete pairing','unresolved closure references','wrote ')
+        markers=[]
+        for text in log.read_text(errors='replace').splitlines():
+            if any(k in text for k in keys) and text.strip() not in markers:
+                markers.append(text.strip())
+        lines.append('deep-build-log '+' || '.join(markers))
+    flat=[]
+    for line in lines:
+        flat.extend(line.split(' || '))
+    return pack(flat,3800)
+
 if __name__=='__main__':
+    if '--deep' in sys.argv[3:]:
+        for line in deep(Path(sys.argv[2]),SECOND):
+            print('::notice::24C69 '+line)
+        raise SystemExit(0)
     lines=compare(audit(Path(sys.argv[1]),FIRST),audit(Path(sys.argv[2]),SECOND))
     for line in lines: print('::notice::24C69 '+line)
     if 'GITHUB_STEP_SUMMARY' in os.environ:
