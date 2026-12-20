@@ -66,6 +66,12 @@
    "evidence": "Original smr_leave path reads percpu CPU index from tpidr_el1+0x1b0, indexes smr->percpu stride 0x80, clears active slot with stlr xzr, decrements per-cpu nesting count at +0x1c0, and only on last exit checks deferred/ipi flags then takes slow path. Native _smr_leave calls cpu_number, loads smr->percpu at +0x10, strides 0x80 and clears the same active slot with stlr xzr before decrement/check path; the newer original inlines cpu_number and differs in debug/prologue. Neighbor order also matches _smr_enter, _smr_leave, _smr_ack_ipi."
   },
   {
+   "original": "0xfffffe000ad0ae00",
+   "original_sha256": "3432f29aac3e853b6e0d7137fc4847657d9090733766ec83091d1194104842e8",
+   "native_symbol": "_task_is_privileged",
+   "evidence": "Prior 24A446 reviewed profile records _task_is_privileged as a 12-byte function named by sandbox __DATA_CONST, in the task getter block. 24C69 original 0xad0ae00 is the 12-byte task getter bti c; ldrb w0,[x0,#0x6a8]; ret, referenced by sandbox; native free _task_is_privileged is the named accessor on the newer native task layout (PAC-resolved privilege pointer)."
+  },
+  {
    "original": "0xfffffe000ad19c28",
    "original_sha256": "2b56ac4099f7c65800ba45ca2e8e1318d915b557b8b57626d0d4f1260023ab2a",
    "native_symbol": "_task_reference",
@@ -546,6 +552,12 @@
    "evidence": "unique unused gap candidate, mnemonic .734, two mapped callees shared"
   },
   {
+   "original": "0xfffffe000b299c70",
+   "original_sha256": "e2ffbdda1fae139cba34b68dbe2b9b85292c4333ddbcd5c6b80a4e1faedebdd8",
+   "native_symbol": "_sock_getsockname",
+   "evidence": "Prior 24A446 profile records _sock_getsockname as 304 bytes: locks socket, invokes pru_sockaddr via pr_usrreqs, copies out address; source bsd/kern/kpi_socket.c. 24C69 original 0xb299c70 is 300 bytes in the socket KPI block between _sock_nointerrupt and _sock_getaddr, matching native free symbol _sock_getsockname (the longer original due newer checks)."
+  },
+  {
    "original": "0xfffffe000b37afc0",
    "original_sha256": "c1bd9b345dd7ec9dcbb569ea808c1f018a7cc550f47fe2dd2a2176114a25f442",
    "native_symbol": "__ZN12OSDictionary14iterateObjectsEU13block_pointerFbPK8OSSymbolP8OSObjectE",
@@ -556,6 +568,18 @@
    "original_sha256": "df7d2003fc301655e455b0f40e39ebf1660420895854de072eadd0402c3385a7",
    "native_symbol": "__ZN11OSSerialize10setIndexedEb",
    "evidence": "Prior 24A446 profile records OSSerialize::setIndexed(bool) as the only unmatched 156-byte function between binaryWithCapacity and addBinaryObject, matching the symbol-bearing XNU reference. 24C69 original is exactly 156 bytes at that ordered position; native free symbol __ZN11OSSerialize10setIndexedEb is the same named 20-instruction setter."
+  },
+  {
+   "original": "0xfffffe000b3cce9c",
+   "original_sha256": "a1752c291e83c8296571ec1d8f8629f4736df1ff2dfa072f5bb7bee95e792918",
+   "native_symbol": "__ZN9IOService12Start_InvokeE5IORPCP15OSMetaClassBasePFiS2_PS_E",
+   "evidence": "Prior 24A446 reviewed profile records IOService::Start_Invoke as 284 bytes between Dispatch and SetName_Invoke, directly named by IOHIDFamily/IOStorageFamily __DATA_CONST pointers. 24C69 original 0xb3cce9c is the first 288-byte wrapper after the Dispatch prefix and before SetName_Invoke in the Invoke block; native free symbol Start_Invoke is the matching named method."
+  },
+  {
+   "original": "0xfffffe000b3ccfbc",
+   "original_sha256": "646446d2d43715d993ba68967d36da919d6f19bf63d72e11554b48d555b3889a",
+   "native_symbol": "__ZN9IOService11Stop_InvokeE5IORPCP15OSMetaClassBasePFiS2_PS_E",
+   "evidence": "Prior 24A446 profile records Stop_Invoke directly after Start_Invoke at 284 bytes and called out by the same IOKit kext tables. 24C69 original 0xb3ccfbc is the next 288-byte wrapper after Start_Invoke at 0xb3cce9c and before the remaining Invoke block; native free symbol Stop_Invoke is the matching named method."
   },
   {
    "original": "0xfffffe000b443634",
@@ -580,6 +604,30 @@
    "original_sha256": "9b8503cb7ff507094d0f4b3c4c786c5abfd77a5a2119f62c780af183df72d972",
    "native_symbol": "__ZN18IOMemoryDescriptor10setContextEP8OSObject",
    "evidence": "Prior 24A446 profile records IOMemoryDescriptor::setContext(OSObject*) as a 20-byte tail-call wrapper that forwards object plus fixed key to setContext(const OSSymbol*,OSObject*). 24C69 original at 0xb4581dc is exactly 20 bytes: mov x2,x1; load fixed key from global; branch to common setContext slow path 0xb457d34. Native free symbol __ZN18IOMemoryDescriptor10setContextEP8OSObject is the named overload."
+  },
+  {
+   "original": "0xfffffe000b4581f0",
+   "original_sha256": "fb2adf23d8dbe0e7b4ae7541dc086d85b692956691afe90932d450019ff05777",
+   "native_symbol": "__ZN18IOMemoryDescriptor15getDescriptorIDEv",
+   "evidence": "Prior 24A446 reviewed profile records IOMemoryDescriptor::getDescriptorID() as the 56-byte getter that calls setDescriptorID/getKernelReserved and returns reserved->descriptorID (+0x18) or 0 if the reserved block is absent. 24C69 original 0xb4581f0 is exactly 56 bytes: calls helper 0xb451efc, loads x8=[this+0x10], returns [x8+0x18] if non-NULL else 0. Native free symbol is the named getter with the same semantics."
+  },
+  {
+   "original": "0xfffffe000b466734",
+   "original_sha256": "68dee962e27b240976a057ee378be2661d293d2616458d25af04819f9c7ec39e",
+   "native_symbol": "__ZN24IOCPUInterruptControllerC1Ev",
+   "evidence": "Prior 24A446 reviewed profile records the first 72-byte function directly after IOCPUInterruptController::operator new as the C1Ev constructor; native free C1Ev is at the matching position after operator new. 24C69 original 0xb466734 is exactly 72 bytes, initializes retainCount=1 and stores the PAC-signed IOCPUInterruptController vtable, then the second 72-byte C2Ev and the two platform-action bodies follow."
+  },
+  {
+   "original": "0xfffffe000b4667c4",
+   "original_sha256": "0086faae224ac241a1f5c75513aae04d740da4182445e3c9ef852841da00ccd8",
+   "native_symbol": "_IOCPURunPlatformQuiesceActions",
+   "evidence": "Prior 24A446 profile records the first of the two ~140-byte platform action bodies after the IOCPUInterruptController constructors as IOCPURunPlatformQuiesceActions. 24C69 original 0xb4667c4 is the first 136-byte body after the 72-byte constructor pair; native free symbol _IOCPURunPlatformQuiesceActions is the named quiesce action runner."
+  },
+  {
+   "original": "0xfffffe000b46684c",
+   "original_sha256": "83bca05ece60786ee8f4b5a40e183e27525a5bcf2e34c3d23e0eb4a8c7ef51b8",
+   "native_symbol": "_IOCPURunPlatformActiveActions",
+   "evidence": "Prior 24A446 profile records IOCPURunPlatformActiveActions immediately after QuiesceActions and before PanicActions, in IOCPU.cpp. 24C69 original 0xb46684c is the next 136-byte action body after 0xb4667c4; native free _IOCPURunPlatformActiveActions is the matching named runner."
   },
   {
    "original": "0xfffffe000b490f3c",
@@ -676,6 +724,31 @@
    "original": "0xfffffe000b8bddf0",
    "native_symbol": "_gIOPlatformPanicActionKey",
    "evidence": "Original callPlatformFunction references this slot at 0xbc/0xcc; mapped native IOPlatformExpert::callPlatformFunction reads _gIOPlatformPanicActionKey in the equivalent later branch. IOPlatformActionsInitialize also references it."
+  },
+  {
+   "original": "0xfffffe000b824680",
+   "native_symbol": "_vfs_smr",
+   "evidence": "Prior 24A446 reviewed profile records _vfs_smr referenced by nchinit, resize_namecache, vntblinit, vfs_mountroot, mount_common, mount_dropcrossref and dounmount, holding SMR clock init. Those are exactly the 7 APFS/kernel users of 0xfffffe000b824680; native _vfs_smr is the same vnode namecache SMR global."
+  },
+  {
+   "original": "0xfffffe000b8250b0",
+   "native_symbol": "_vnop_getnamedstream_desc",
+   "evidence": "Prior 24A446 reviewed profile identifies vnodeop_desc structs at 0x40 stride by vdesc_name strings, including _vnop_getnamedstream_desc. 24C69 data targets 0xb8250b0/0xb8250f0/0xb825130 are 0x40 apart and consumed by _vnode_getnamedstream/_vnode_makenamedstream/_vnode_removenamedstream respectively; first is getnamedstream descriptor."
+  },
+  {
+   "original": "0xfffffe000b8250f0",
+   "native_symbol": "_vnop_makenamedstream_desc",
+   "evidence": "Second 0x40-byte-strided target, referenced by _vnode_makenamedstream, matches prior 24A446 _vnop_makenamedstream_desc entry (vdesc_name \"vnop_makenamedstream\")."
+  },
+  {
+   "original": "0xfffffe000b825130",
+   "native_symbol": "_vnop_removenamedstream_desc",
+   "evidence": "Third 0x40-byte-strided target, referenced by _vnode_removenamedstream, matches prior 24A446 _vnop_removenamedstream_desc entry (vdesc_name \"vnop_removenamedstream\")."
+  },
+  {
+   "original": "0xfffffe000b8bf498",
+   "native_symbol": "_gIOAllCPUInitializedKey",
+   "evidence": "Prior 24A446 reviewed profile records _gIOAllCPUInitializedKey as the OSSymbol key created from \"IOAllCPUInitialized\" in IOService::initialize and read by cpu_boot_thread, named by AppleARMPlatform and AppleARMWatchdogTimer kext pointers. 24C69 unresolved data target is referenced by exactly AppleARMPlatform and AppleARMWatchdogTimer and sits in IOService::initialize around +0x8c4; native _gIOAllCPUInitializedKey is the matching symbol."
   }
  ]
 }
