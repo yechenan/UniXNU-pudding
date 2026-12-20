@@ -135,6 +135,9 @@ jobs:
           for f in kernel/kernel.map.json kernel/kernel.failed.json kernel/kernel.json logs/prelink.log logs/kernel.log; do
             if [ -f "$out/$f" ]; then cp "$out/$f" "$export_dir/$(basename "$f")"; fi
           done
+          if [ -f "$out/kernel/kernel.macho" ]; then
+            cp "$out/kernel/kernel.macho" "$export_dir/kernel.macho"
+          fi
           cp ../reports/kernel-build.log "$export_dir/kernel-build.log"
           cp ../reports/inputs.json "$export_dir/inputs.json"
           cp ../reports/status.json "$export_dir/status.json"
@@ -173,3 +176,4 @@ jobs:
             reports/
             UniXNU/out/pudding/ios-27.3-24C69/pudding_ios27/logs/*.log
             UniXNU/out/pudding/ios-27.3-24C69/pudding_ios27/kernel/*.json
+            UniXNU/out/pudding/ios-27.3-24C69/pudding_ios27/kernel/kernel.macho

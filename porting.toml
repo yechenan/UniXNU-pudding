@@ -4,7 +4,7 @@ schema_version = 1
 name = "pudding"
 soc = "SM8850"
 os_profile = "ios-27.3-24C69"
-summary = "Xiaomi 17 (pudding / SM8850), iOS 27.3 24C69, iPhone18,3 V57AP arm64e. Input checks only. Older 21H461 and 24A446 hardware results below are historical references, not device qualification for this target."
+summary = "Xiaomi 17 (pudding / SM8850), iOS 27.3 24C69, iPhone18,3 V57AP arm64e. Run 50669793650 completed strict prelinking with zero missing references and wrote an unqualified candidate kernel; no runtime/hardware qualification exists. Older 21H461 and 24A446 hardware results are historical only."
 
 [[area]]
 id = "configuration"
@@ -40,13 +40,14 @@ findings = [
   "2026-12-12 (ios27 branch): Added iPhone17,2 (D94AP) iOS 27.0.1 (24A446, arm64e) profile, self-contained SM8850 SoC layer (with GIC AAPL,phandle, guarded sheng-platform-power context patch, and Aff2 0xffffff secondary reset patch), arm64e-capable build-pudding-aks-callbacks.py (verified green on macos-26 alongside corecrypto-14, ArmDTPlatform, ArmCpu, libpthread, and AppleKeyStoreState 309cf585), and .github/workflows/macos-ios27.yml pinned to UniXNU 7b123793 (with full failure log annotations and XNU/fakeroot caching).",
   "2026-12-13 (ios27 branch): Updated board.toml [adt.defaults.u32] (vmm-present=1, kern.maxvnodes=33792) and [adt.chosen.u32] (kernel-ctrr-to-be-enabled=0), verified Stage 0 live entry to @IOKitBSDInit.cpp:1001, and added .github/workflows/userdata-ios27.yml for macos-26 24A446 SHNGROOT + Data seed generation (with tail -n 1 path capture across unixnu.util.log stdout, GITHUB_ENV OS_DMG propagation, and step error log annotations).",
   "2026-12-21 (configuration): The 24C69 profile adds ios27-image4-v2-kpi.patch after darwin26-launch-constraint-kpi.patch, importing only two upstream Image4 hunks and exporting four honest no-monitor compatibility functions. Patch order is now 90; check-24c69.py follows that count. The pinned fixture now holds 129 reviewed function records (125 active against the patched export, four Image4 v2 names pending rebuild) plus 16 data records; local pre-rebuild validation reports 4 missing references, 0 stubs and mapping_complete=false. No candidate or hardware qualification is claimed.",
+  "2026-12-21 (configuration): Cloud run 50669793650 on 852728c7d86d120f15ae5c26584b2a2763e5df17 completed successfully with patch_order 90, reviewed 129 functions and 16 data, missing 0 references / 0 targets / 0 owners, stubbed 0, mapping_complete=true and candidate_written=true. The candidate is 94,928,896 bytes with SHA-256 e7f38ecf7ce0d82ad92ef3cb8d96113b968f44b482b6ab7a0dac8b7b35e74225; the build log records that hash for the actual kernel.macho and step 13 rehashed the file, matched the report and parsed it with DarwinBoot. Local validation against the new native export reproduced the same hash. runtime_qualified=false and loadable=false; this is not bootable/hardware-qualified. The diagnostic workflow now also exports kernel.macho to its prerelease and artifact when the candidate exists, solely for offline review and packaging preparation.",
 ]
 completion = ["All source pins resolve; every selected component has a record; status shows the intended overrides and patch order."]
 limits = [
   "feeds.toml commit remains REQUIRED_SOC_COMMIT until UniXNU-sm8850-common is published.",
   "RAM-only bring-up builds currently relink audited board objects over the frozen 21H461 baseline rather than a published clean-room release feed."
 ]
-next_action = ["Review strict prelink diagnostics for 24C69 without reusing donor-specific 24A446 anchors."]
+next_action = ["Retrieve the unqualified candidate export from a marked diagnostic prerelease, verify its hash again, and prepare DarwinBoot/fileset, trustcache, rootfs and payload checks offline. No phone action without separate explicit confirmation."]
 evidence = [
   { kind = "source", reference = "profiles/os/ios-27.3-24C69/profile.toml", result = "24C69 identity, kernelcache pin, source baseline and provisional APFS volume IDs." },
   { kind = "source", reference = "drivers/PuddingAksCallbacks.cpp", result = "Offline AppleKeyStoreState (309cf585) board callbacks and native_aks_device_id() for 21H461 userland." },
