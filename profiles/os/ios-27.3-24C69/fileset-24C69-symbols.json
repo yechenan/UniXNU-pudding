@@ -366,6 +366,24 @@
    "evidence": "unique gap top, mnemonic .955"
   },
   {
+   "original": "0xfffffe000b237ecc",
+   "original_sha256": "75704db2ca74bdcf1ea29dd3d56d7540df028da61eb723c356176c604ebc4c93",
+   "native_symbol": "_check_trust_cache_runtime_for_uuid",
+   "evidence": "Original and native both reject a NULL input with return code 4, take the trust-cache runtime lock/query helper, query trust-cache runtime for the supplied UUID, and map a successful runtime result whose status byte is 0x24 (with version/structure checks) to error code 0x38. Original constructs the query struct on stack and calls the shared lock/query helper 0xb23a444; native calls the runtime function pointer under IORWLockRead and tests ubfx result #8,#8 for 0 / 0x24 / other, returning 0x38 for 0x24. Same NULL return and magic status/error mapping, differing helper factoring."
+  },
+  {
+   "original": "0xfffffe000b2385d8",
+   "original_sha256": "fdd546832e766735a67d44f9503f08505f7b5918f86c67ce04b5ecd1ec001172",
+   "native_symbol": "_query_trust_cache",
+   "evidence": "Original and native both begin _query_trust_cache by checking x1 non-null and selector x0 <= 3 (returning 4 on invalid input), then take the trust-cache runtime helper and inspect result status bytes against 0x24 and version 3, mapping mismatch to 0x38. Original uses stack struct around shared helper 0xb23a444 and optional output x19; native uses IORWLockRead + runtime function pointer, compares selector and result status in the same way. Ordered first trust query function after _load_legacy_trust_cache; matches native _query_trust_cache signature/validation."
+  },
+  {
+   "original": "0xfffffe000b238df4",
+   "original_sha256": "2a315357da35f5c9074d1f1224b70b987991aee9270b0e56bff6eee52c8c05a6",
+   "native_symbol": "_code_signing_configuration",
+   "evidence": "Original and native _code_signing_configuration are the unique function between _code_signing_deallocate and _disable_code_signing_feature. Both honor two optional output pointers (cbz x0/x1 then store computed config words) and lazily compute/cache code-signing configuration state, with release-store publication. Original derives a compact config word from already-loaded security/developer-mode globals (bits for library validation/development/prod and AMFI state); native derives the equivalent configuration from amfi/cs boot arguments and stores the same pair of state words. The newer original replaces boot-arg parsing with cached security-state bits but preserves the two-out-parameter configuration accessor ABI."
+  },
+  {
    "original": "0xfffffe000b25d4e0",
    "original_sha256": "d2fe1103fc31f753a8242d70c55b094c5e62ffee67071e62ec848a22087430e5",
    "native_symbol": "_ubc_upl_commit_range",
