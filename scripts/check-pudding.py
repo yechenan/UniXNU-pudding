@@ -55,14 +55,20 @@ if dram_size is not None and owned_size is not None and owned_size > dram_size:
     errors.append("board.toml: owned_memory_size exceeds physical dram_size")
 
 # 3. The hardware DTS must describe the physical DRAM range, not the owned subrange.
-m = re.search(r'memory@([0-9a-f]+) \{[^}]*reg = <0x([0-9a-f]+) 0x([0-9a-f]+) 0x([0-9a-f]+) 0x([0-9a-f]+)>', dts, re.S)
-if not m:
+memory_nodes = list(re.finditer(r'^\s*memory@([0-9a-f]+) \{[^}]*reg = <0x([0-9a-f]+) 0x([0-9a-f]+) 0x([0-9a-f]+) 0x([0-9a-f]+)>', dts, re.M))
+if len(memory_nodes) != 1:
     errors.append("dts: expected a single contiguous memory node with a 64-bit reg")
 else:
+    m = memory_nodes[0]
     base_hi, base_lo = int(m.group(2), 16), int(m.group(3), 16)
     size_hi, size_lo = int(m.group(4), 16), int(m.group(5), 16)
-    if ((base_hi << 32) | base_lo) & 0xFFFFFFFF != int(m.group(1), 16):
+    if max(base_hi, base_lo, size_hi, size_lo) > 0xFFFFFFFF:
+        errors.append("dts: DRAM reg contains a cell wider than 32 bits")
+    base = (base_hi << 32) | base_lo
+    if base != int(m.group(1), 16):
         errors.append("dts: memory node name and reg base disagree")
+    if base != 0x8C0000000:
+        errors.append("dts: unexpected pudding DRAM window base")
     dts_size = (size_hi << 32) | size_lo
     if dram_size is not None and dts_size != dram_size:
         errors.append("dts: memory node size differs from board.toml dram_size")

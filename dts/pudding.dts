@@ -5,10 +5,10 @@
     model = "Xiaomi 17";
     compatible = "xiaomi,pudding", "qcom,sm8850";
 
-    // pandora (17 Pro) measured candidate A; pudding RAM size unverified.
+    // One contiguous 5 GiB window from the pudding memory map, not all RAM.
     // Low window start 0x80000000 is NOT free (hyp 0xe00000, PIL, TZ chain).
     // Live pudding (2026-10-27): MemTotal 15,447,504 kB => 16 GB SKU.
-    memory@0 {
+    memory@8c0000000 {
         device_type = "memory";
         reg = <0x8 0xc0000000 0x1 0x40000000>;
     };

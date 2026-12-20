@@ -127,10 +127,11 @@ id = "memory"
 status = "planned"
 components = []
 paths = ["dts/**", "package/*Smmu*", "package/*Memory*", "scripts/*smmu*", "scripts/*memory*"]
-inputs = ["SM8850 16 GB LPDDR5X; 5 GiB usable window at 0x8c00000000, splash_region 0xfc800000/0x2b00000, apps-smmu@15000000 (qsmmu-v500, 81 context banks, UFS SID 0x60 passthrough on CB0), adreno-smmu@03da0000."]
+inputs = ["SM8850 16 GB LPDDR5X; 5 GiB DRAM window at 0x8c0000000, splash_region 0xfc800000/0x2b00000, apps-smmu@15000000 (qsmmu-v500, 81 context banks, UFS SID 0x60 passthrough on CB0), adreno-smmu@03da0000."]
 configuration = ["dts/pudding.dts declares the 5 GiB DRAM window and 0xfc800000 splash reservation; QUP4 SPI/GPI (0x536/0x523), QUP1 GPI (0x506/0x503), and WCN7860 PCIe0 (0x1401 -> bank 78) SMMU mappings are programmed by board drivers; Adreno 840v2 uses dedicated ARM64 LPAE page tables on adreno-smmu@03da0000."]
 procedure = ["Audit reserved memory regions and SMMU SIDs from pudding DTB/DTBO before enabling each DMA peripheral."]
 findings = [
+  "24C69: memory@8c0000000 names the full address in the existing 2+2 cell reg tuple. The captured DTB contains the same 5 GiB range. This is not evidence of free memory after firmware reservations.",
   "2026-11-19: DTS comment-only update (panel reference corrected to 1220x2656 DSC video mode); the 5 GiB DRAM window at 0x8c00000000 and the splash reservation at 0xfc800000/0x2b00000 are unchanged.",
   "2026-12-06/07: Registering QUP4 GPI/SPI SMMU streams 0x536 and 0x523 into apps-smmu CB0 passthrough enabled live Synaptics S3910P GPI DMA transfers without SMMU faults.",
   "2026-12-08/11: Verified QUP1 GPI DMA (SMMU SIDs 0x506/0x503), Adreno 840v2 adreno-smmu@03da0000 LPAE CB0/CB1 per-context GPU VA translation (0 faults across 19,344 fences), and WCN7860 PCIe0 SID 0x1401 -> apps-smmu bank 78 passthrough on live hardware.",
@@ -411,6 +412,7 @@ inputs = ["Persistent pinned-tail log ring (257 contiguous 4 KiB blocks after th
 configuration = ["Watchdog compatibility driver (drivers/PuddingWatchdog.cpp), scripts/pudding_stall_trace.c, and staged provider scripts keep early diagnostics non-destructive and auditable."]
 procedure = ["Inspect the macOS 26 reports for the selected device commit, input identities, closure and mapping status. No device I/O is required."]
 findings = [
+  "24C69: firmware preflight now checks the entire 64-bit DRAM base, rejects an alias with matching low 32 bits, and checks the selected pudding window.",
   "24C69: scripts/check-24c69.py validates five input files, the board profile, dependency closure and trustcache layouts. The workflow checks mapping separately; neither check boots a device.",
   "2026-11-23: PuddingWatchdog compatibility candidate and 21H461 selector-0 MonitoringDisabled path documented.",
   "2026-12-06/07: Persistent pinned-tail log ring captured complete zero-wrap logs across e572dbba, eec46e74, and a0ad1296.",
