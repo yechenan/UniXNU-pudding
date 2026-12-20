@@ -48,6 +48,12 @@
    "evidence": "identical isolated bti c; dsb sy; ret body, unused native candidate"
   },
   {
+   "original": "0xfffffe000ae58600",
+   "original_sha256": "28a07c2376621e85d9223a680ffcd0de87129a8a204e3c70155c56426b80f904",
+   "native_symbol": "_ml_get_max_cpu_number",
+   "evidence": "Single-instruction-result getter: original returns the 32-bit ml topology maximum field at +0x260, matching native _ml_get_max_cpu_number returning the maximum CPU count field at +0x668 in its own topology layout. It is the first 32-bit maximum accessor in the ml_get run; neighboring count fields include the 0x58-stride topology table."
+  },
+  {
    "original": "0xfffffe000ae84144",
    "original_sha256": "58e9cc5a5737c731fd85c43a43d61f18e794a505cfa19026c3b554a3c8cef18e",
    "native_symbol": "_crc32",
