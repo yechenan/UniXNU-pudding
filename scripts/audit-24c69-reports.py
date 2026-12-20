@@ -73,12 +73,20 @@ def compare(a,b):
         by_target[target].append((owner,n))
     detail=[f'{target:#x}[{sum(n for _,n in entries)}]('+','.join(f'{owner}:{n}' for owner,n in entries)+')'
             for target,entries in sorted(by_target.items())]
-    # GitHub keeps only a bounded number of annotations per check run. Pack the
-    # complete detail into a few long notices rather than truncating the tail.
-    return [' | '.join(overview), ' | '.join(mapping),
+    # GitHub keeps only a bounded number of annotations per check run and
+    # truncates a single annotation at 4096 characters. Pack complete entries
+    # into a few bounded notices rather than losing the tail.
+    chunks=[]; current=[]; size=0
+    for item in detail:
+        if current and size+len(item)+4>3800:
+            chunks.append(' || '.join(current)); current=[]; size=0
+        current.append(item); size+=len(item)+4
+    if current: chunks.append(' || '.join(current))
+    groups=[' | '.join(overview), ' | '.join(mapping),
             'failed-statistics '+json.dumps(new.get('statistics',{}),sort_keys=True),
-            'owners '+' || '.join(ranked),
-            'missing-detail '+' || '.join(detail)]
+            'owners '+' || '.join(ranked)]
+    groups.extend(f'missing-detail {index}/{len(chunks)} {chunk}' for index,chunk in enumerate(chunks,1))
+    return groups
 
 if __name__=='__main__':
     lines=compare(audit(Path(sys.argv[1]),FIRST),audit(Path(sys.argv[2]),SECOND))
