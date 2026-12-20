@@ -24,7 +24,8 @@ permissions:
   actions: read
 concurrency:
   group: pudding-24c69-${{ github.ref }}
-  cancel-in-progress: false
+  # A newer device commit supersedes an unqualified diagnostic build.
+  cancel-in-progress: true
 jobs:
   audit:
     runs-on: macos-26
