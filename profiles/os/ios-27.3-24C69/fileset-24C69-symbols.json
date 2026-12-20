@@ -12,6 +12,18 @@
    "evidence": "order+mnemonic .769, shared zalloc_permanent, unique unused candidate in neighbour gap"
   },
   {
+   "original": "0xfffffe000acdbfa4",
+   "original_sha256": "fc40ae160d329d2103fe9e9278509ed29d360daa7f457b36a61ddb3db9e4b7d4",
+   "native_symbol": "_printf",
+   "evidence": "Outlined variadic printf wrapper: builds the va_list/register-save area, passes va_list and protected return address to the shared formatting helper at 0xfffffe000acdbfdc, returns 0. Native _printf is the exported printf implementation; the native build inlines the formatting core rather than outlining it, explaining shape difference."
+  },
+  {
+   "original": "0xfffffe000acdc124",
+   "original_sha256": "7a7c5dafbe7f84f5eda81981230c2cb2c4a3432432ec2a1be3192f236a9eb51f",
+   "native_symbol": "_vprintf",
+   "evidence": "Outlined vprintf wrapper: accepts an existing va_list, sets up the protected return address and tail-calls the same shared formatting helper at 0xfffffe000acdbfdc, returns 0. Native _vprintf is the exported va_list counterpart, with the formatting core inlined in that build."
+  },
+  {
    "original": "0xfffffe000acf84d8",
    "original_sha256": "13f4c8803822d059b97e89c6ee8a5618d9356316b3f0998d0b7d896967d859be",
    "native_symbol": "_sched_enable_acc_rail",
