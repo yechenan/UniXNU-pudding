@@ -31,7 +31,7 @@ def verify(s, cache):
     require(pl['kernelcache_sha256']==PINS['kernelcache.decompressed'] and 'early_security_init' not in pl
             and pl['extra_args']==['--fileset-reference','build/xnu/fileset-reference/mach.release.bcm2837.unstripped.noctf'], 'prelink inputs')
     require(len(set(pl['roots']))==len(pl['roots'])==30 and not any(k.startswith('!') for k in pl['roots']), 'roots')
-    require(len(s['patch_order'])==89 and all(Path(p).is_file() for p in s['patch_order']), 'patch inputs')
+    require(len(s['patch_order'])==90 and all(Path(p).is_file() for p in s['patch_order']), 'patch inputs')
     sys.path[:0]=[str(Path('scripts').resolve()),str(Path('kits/XnuPrelink').resolve())]
     from unixnu.ipsw import im4p_payload
     from kc_image import Image

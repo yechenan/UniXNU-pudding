@@ -1,0 +1,67 @@
+diff --git a/config/Libkern.exports b/config/Libkern.exports
+index f822678..5c046bd 100644
+--- a/config/Libkern.exports
++++ b/config/Libkern.exports
+@@ -713,6 +713,10 @@ _img4_interface_register
+ _image4_dlxk_link
+ _image4_dlxk_get
+ _image4_v2_interface_register
++_image4_v2_load_diavlo_root_ca
++_image4_v2_load_local_policy
++_image4_v2_roll_nonce
++_image4_v2_set_nonce_digest
+ _inet_ntop
+ _inflate
+ _inflateEnd
+diff --git a/libkern/image4/image4_v2.c b/libkern/image4/image4_v2.c
+index 5cf8959..caf158d 100644
+--- a/libkern/image4/image4_v2.c
++++ b/libkern/image4/image4_v2.c
+@@ -21,3 +21,47 @@ image4_v2_interface_register(const void *interface)
+ 	}
+ 	_image4_v2_interface = interface;
+ }
++
++/*
++ * macOS 27 nonce and policy calls. Each is a command to the code signing
++ * monitor; this kernel has none, so each fails as the macOS kernel does when
++ * the monitor call fails without a monitor error: 3 for a NULL argument (the
++ * policy loaders), 0xffff otherwise.
++ */
++#define IMAGE4_V2_INVALID 3
++#define IMAGE4_V2_MONITOR_FAILED 0xffff
++
++int image4_v2_set_nonce_digest(const void *domain, const void *digest, size_t length);
++int image4_v2_roll_nonce(const void *domain);
++int image4_v2_load_diavlo_root_ca(const void *a, size_t a_length, const void *b, size_t b_length);
++int image4_v2_load_local_policy(const void *policy, size_t length);
++
++int
++image4_v2_set_nonce_digest(__unused const void *domain, __unused const void *digest, __unused size_t length)
++{
++	return IMAGE4_V2_MONITOR_FAILED;
++}
++
++int
++image4_v2_roll_nonce(__unused const void *domain)
++{
++	return IMAGE4_V2_MONITOR_FAILED;
++}
++
++int
++image4_v2_load_diavlo_root_ca(const void *a, size_t a_length, const void *b, size_t b_length)
++{
++	if (a == NULL || a_length == 0 || b == NULL || b_length == 0) {
++		return IMAGE4_V2_INVALID;
++	}
++	return IMAGE4_V2_MONITOR_FAILED;
++}
++
++int
++image4_v2_load_local_policy(const void *policy, size_t length)
++{
++	if (policy == NULL || length == 0) {
++		return IMAGE4_V2_INVALID;
++	}
++	return IMAGE4_V2_MONITOR_FAILED;
++}

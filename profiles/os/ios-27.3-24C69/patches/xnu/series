@@ -4,4 +4,5 @@ arch:../../../patches/xnu-12377/zzz-boot-progress.patch
 arch:../../../patches/xnu-12377/darwin26-syscalls.patch
 arch:../../../patches/xnu-12377/darwin26-kpi.patch
 ../xnu-12377/darwin26-launch-constraint-kpi.patch
+../xnu-12377/ios27-image4-v2-kpi.patch
 arch:../../../patches/xnu-12377/darwin26-shared-region.patch

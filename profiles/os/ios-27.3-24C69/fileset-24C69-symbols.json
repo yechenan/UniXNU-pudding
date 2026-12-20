@@ -48,6 +48,12 @@
    "evidence": "Outlined vprintf wrapper: accepts an existing va_list, sets up the protected return address and tail-calls the same shared formatting helper at 0xfffffe000acdbfdc, returns 0. Native _vprintf is the exported va_list counterpart, with the formatting core inlined in that build."
   },
   {
+   "original": "0xfffffe000acde560",
+   "original_sha256": "2a9251602a4115e881943d1cadac90b21e3a95224914b421a0bfec30ab6f2eed",
+   "native_symbol": "_processor_info",
+   "evidence": "24C69 original 0xacde560 is the 832-byte/208-instruction newer _processor_info: same five-register ABI (processor_t, processor_flavor_t, host_t*, processor_info_t, mach_msg_type_number_t*) and caller graph as native. Original _host_processor_info (0xacbc178) calls it at 0xacbc2c4 and __Xprocessor_info (0xad5ae38) calls it at 0xad5aebc; native _host_processor_info and __Xprocessor_info directly call native _processor_info at 0xfffffff00733d448. It sits immediately before mapped _pset_update_processor_state on both sides. Flavor 1 implements PROCESSOR_BASIC_INFO with the same five-word output and running/is_master rules; flavor 2 implements CPU load ticks; other flavors delegate to cpu_info. AppleARMWatchdogTimer is the only external kext importer (GOT slot 0x7fac3a0 -> 0xacde560; BL 0x8715100) and calls only w1=1 PROCESSOR_BASIC_INFO, consuming only info+8 running; native _processor_info provides that complete behavior. The new 24C69 flavor 3 CPU-counters-info entitlement extension is absent in native and is explicitly not claimed implemented by this reviewed same-symbol compatibility binding."
+  },
+  {
    "original": "0xfffffe000acf84d8",
    "original_sha256": "13f4c8803822d059b97e89c6ee8a5618d9356316b3f0998d0b7d896967d859be",
    "native_symbol": "_sched_enable_acc_rail",
@@ -594,6 +600,30 @@
    "evidence": "Prior 24A446/23F84 profile records _csm_resolve_os_entitlements_from_proc as 240 bytes returning KERN_NOT_SUPPORTED (0x2e) when monitor disabled, otherwise resolving proc/task/pmap and monitor entitlements. 24C69 original is exactly 240 bytes and starts by testing the monitor-enabled byte at global+0xc20 and branches to fallback when clear; native free symbol returns 0x2e when no monitor is configured. Same named compatibility path."
   },
   {
+   "original": "0xfffffe000b23a310",
+   "original_sha256": "69c79bbdc700d2f455f9d929843b25f8c0833633985a4f2d6ec2bccea2a5125c",
+   "native_symbol": "_image4_v2_set_nonce_digest",
+   "evidence": "Original 24C69 exports _image4_v2_set_nonce_digest (__LINKINFO,__symbolsets, kpi.private). Image4 kext auth-GOT 0xfffffe0008459ce0 -> this entry; thunk 0xa96e678 called at 0xa95d714 from 0xa95d5cc passes zero-extended domain [entry+0x14], digest buffer copied by 0xa96aa54, and length. Entry builds txm_call_t selector 0x34, failure_fatal=1, num_input_args=3 and calls txm_kernel_call@0xb23a444; returns reply value on status 0x2b else 0xffff. No matching native symbol exists in old/new exports. Upstream macOS 27.3 darwin26-kpi patch provides the exact named no-monitor compatibility stub returning 0xffff."
+  },
+  {
+   "original": "0xfffffe000b23a388",
+   "original_sha256": "72abaa8d166a02ed91abdb764de5358615cc43a6144af1530a34805e4b37726b",
+   "native_symbol": "_image4_v2_roll_nonce",
+   "evidence": "Original 24C69 exports _image4_v2_roll_nonce (kpi.private). Image4 kext auth-GOT 0xfffffe0008459cd8 -> this entry; thunk 0xa96e668 called at 0xa95dbec from 0xa95dbac passes one zero-extended domain value after lookup at 0xa96a404. Entry builds txm_call_t selector 0x35, failure_fatal=1, num_input_args=1 and calls txm_kernel_call@0xb23a444; returns reply value on status 0x2b else 0xffff. Distinct from old void _xnu_image4_roll_nonce. Missing in old/new native. Upstream macOS 27.3 darwin26-kpi patch supplies exact named no-monitor stub returning 0xffff."
+  },
+  {
+   "original": "0xfffffe000b23a3f4",
+   "original_sha256": "28b3358a70b9ddef3ef5040b8f95a92951f3cdf3029eb0a3c1aa29bf435545f8",
+   "native_symbol": "_image4_v2_load_diavlo_root_ca",
+   "evidence": "Original 24C69 exports _image4_v2_load_diavlo_root_ca. Image4 kext auth-GOT 0xfffffe0008459cc8 -> tiny public entry; thunk 0xa96e648 called at 0xa95de50 in Image4UserClient::objectLoad Diavlo branch passes two pointer/length pairs. Entry returns 3 if any x0..x3 is zero, else tail-calls internal TXM body 0xb23c4d0 which copies both buffers, transfers pages with txm_transfer_region, issues selector 0x36/4 args via txm_kernel_call@0xb23a444 and handles status 0x2b. Missing in old/new native. Upstream macOS 27.3 darwin26-kpi patch provides exact named no-monitor stub: any zero arg -> 3 else 0xffff."
+  },
+  {
+   "original": "0xfffffe000b23a414",
+   "original_sha256": "0772b1e875229d91a0e882040a0e3bba3ebebc9050e0a0c49f9bc476f521be32",
+   "native_symbol": "_image4_v2_load_local_policy",
+   "evidence": "Original 24C69 exports _image4_v2_load_local_policy. Image4 kext auth-GOT 0xfffffe0008459cd0 -> tiny public entry; thunk 0xa96e658 called at 0xa95de80 in Image4UserClient::objectLoad local-policy branch passes policy pointer and length. Entry returns 3 if x0 or x1 is zero, else tail-calls internal TXM body 0xb23c608 which copies/transfers one buffer, issues selector 0x37/2 args via txm_kernel_call@0xb23a444 and handles status 0x2b. Missing in old/new native. Upstream macOS 27.3 darwin26-kpi patch provides exact named no-monitor stub: zero policy/length -> 3 else 0xffff."
+  },
+  {
    "original": "0xfffffe000b25ba98",
    "original_sha256": "631b6ef7fea1de0b3863e9cb29b5a76a01be115ed14c7e144302886f25dcbeae",
    "native_symbol": "_csblob_register_profile",
@@ -634,6 +664,12 @@
    "original_sha256": "646446d2d43715d993ba68967d36da919d6f19bf63d72e11554b48d555b3889a",
    "native_symbol": "__ZN9IOService11Stop_InvokeE5IORPCP15OSMetaClassBasePFiS2_PS_E",
    "evidence": "Prior 24A446 profile records Stop_Invoke directly after Start_Invoke at 284 bytes and called out by the same IOKit kext tables. 24C69 original 0xb3ccfbc is the next 288-byte wrapper after Start_Invoke at 0xb3cce9c and before the remaining Invoke block; native free symbol Stop_Invoke is the matching named method."
+  },
+  {
+   "original": "0xfffffe000b3cd4d4",
+   "original_sha256": "6f30991c3fc939f1479428eeaab2d6ee2d4a2dffc4324a1f2b83bafb0b3ad29f",
+   "native_symbol": "__ZN9IOService20SetProperties_InvokeE5IORPCP15OSMetaClassBasePFiS2_P12OSDictionaryE",
+   "evidence": "24C69 original 0xb3cd4d4 is the 276-byte/69-instruction IOService Invoke wrapper. It masks kernelContent->flags bit 8 at x20=[IORPC+0x18]: ldr x8,[x20,#8]; and x8,x8,#~0x100; str x8,[x20,#8]. It requires dispatcher opcode [x11+0x20]==2, kernelContent->count at +0x10==2, request size >=0x6c and reply size >=0x3c; validates x0=[kernelContent+0x20] through its metaclass chain as OSDictionary; and calls callback x2 with (self=x1, dict). On success it writes the same reply header constants (w8=0x3c, q0=16 bytes at 0x700fdb0, d0 at 0x700e668, xzr at +0x34). Native free __ZN9IOService20SetProperties_InvokeE5IORPCP15OSMetaClassBasePFiS2_P12OSDictionaryE at 0xfffffff007a389c4 is the same generated SetProperties(OSDictionary*) wrapper: identical opcode/size gates, OSDictionary cast, callback ABI and reply templates, implemented via safeMetaCast and 236 B/59 instructions. The patched signed reference export has the named symbol at 0xfffffff00785d204 and its 45-instruction cast-to-callback tail matches original instruction-for-instruction after address normalization. It lacks only the newer wrapper flags-bit8 masking; that extra original side effect is recorded as a compatibility nuance, not hidden. Among 34 free native IOService Invoke candidates, only SetProperties references the identical q0 reply template. IOHIDFamily function 0xa1f4d54..0xa1f4d78 dispatches through the stub to this wrapper."
   },
   {
    "original": "0xfffffe000b3cfffc",
