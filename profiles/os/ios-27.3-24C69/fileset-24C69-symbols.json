@@ -801,6 +801,11 @@
    "original": "0xfffffe000b851538",
    "native_symbol": "_audio_active",
    "evidence": "Original function _PROC_CROSSED_HIGH_WATERMARK__SEND_EXC_RESOURCE_AND_SUSPEND (0xad06a1c) reads word global at original offset 0x120: after testing byte config 0x7e15a91 it does adrp x8,0xb851000; ldr w8,[x8,#0x538]; cbz w8 skip; then checks task flag. Its mapped native counterpart at 0xfffffff007365c0c has the same control-flow block at native offset 0x20c..0x220: tests _disable_exc_resource_during_audio then ldr w8,[_audio_active at 0xfffffff007cd28d8]; cbz; then task flag. Therefore original word 0xb851538 is _audio_active; missing-data neighbor analysis also listed _audio_active among the intersection."
+  },
+  {
+   "original": "0xfffffe000b847ce8",
+   "native_symbol": "_debug_buf_base",
+   "evidence": "Mapping by common-data anchor layout and kext GOT usage. Original _debugger_current_op is 4-byte enum at 0xb847cb4, then the six 8-byte pointers debugger_panic_str/args/data/options/message/panic_caller at 0xb847cb8..0xb847ce0, so 0xb847ce8 is debug_buf_base. Native has identical declaration order: _debugger_current_op 0xcc8fa8, padding to 0xcc8fb0, then _debugger_panic_str/args/data/options, _debugger_message, _debugger_panic_caller at fb0..fd8, and _debug_buf_base at 0xcc8fe0. IOHIDFamily and five other kexts load the GOT entry pointing at this original word and test its nonzero dword (low 32 bits of the debug_buf_base pointer), matching the debug logging path. XNU debug.c defines debugger_current_op then the pointer sequence ending in debug_buf_base."
   }
  ]
 }
