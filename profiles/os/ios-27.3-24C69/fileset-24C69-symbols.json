@@ -102,6 +102,12 @@
    "evidence": "vnop_strategy_desc data reference, same VNOP scaffold"
   },
   {
+   "original": "0xfffffe000b1aec44",
+   "original_sha256": "c9d3a4f5e981bba7e51df370f2e0c2ac3eb48d9eba9e20f362bc346849e9f0c6",
+   "native_symbol": "_ktriage_record",
+   "evidence": "Unique unbound native function in the mapped-neighbour gap, mnemonic sequence similarity .643, and shared kdebug_storage_alloc call; original is the larger Apple variant with debug/check code, native is the 91-instruction ktriage_record."
+  },
+  {
    "original": "0xfffffe000b1bf380",
    "original_sha256": "4ee0233c566a0a21881f8243a4963370b254b19a1e67823b78e325b6bade7911",
    "native_symbol": "_csproc_get_blob",
