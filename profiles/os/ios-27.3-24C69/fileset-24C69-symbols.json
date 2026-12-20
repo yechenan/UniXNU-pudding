@@ -212,6 +212,26 @@
    "original": "0xfffffe0007f21d80",
    "native_symbol": "__ZN18IOMemoryDescriptor9metaClassE",
    "evidence": "Original __DATA_CONST pointer slot points at IOMemoryDescriptor::gMetaClass. Native has five pointers to that metaclass; only __ZN18IOMemoryDescriptor9metaClassE is the class metaclass slot, the rest are subclass superClass slots."
+  },
+  {
+   "original": "0xfffffe000b8bd450",
+   "native_symbol": "_gIODefaultMatchCategoryKey",
+   "evidence": "IOService::initialize references this slot at original offset 0x10c; its mapped native counterpart is mapped _IOService::initialize and reads _gIODefaultMatchCategoryKey at the same offset 0x10c. Both callers matchPassive and initialize reference this exact slot."
+  },
+  {
+   "original": "0xfffffe000b8bddd8",
+   "native_symbol": "_gIOPlatformQuiesceActionKey",
+   "evidence": "Original IOService::callPlatformFunction references this slot at 0x2c and IOPlatformExpert::callPlatformFunction at 0x40; mapped native counterparts read _gIOPlatformQuiesceActionKey before Active. IOPlatformActionsInitialize also references it."
+  },
+  {
+   "original": "0xfffffe000b8bdde0",
+   "native_symbol": "_gIOPlatformActiveActionKey",
+   "evidence": "Original callPlatformFunction reads this slot immediately after Quiesce at 0x34/0x48; mapped native counterparts read _gIOPlatformActiveActionKey at 0x34/0x44 immediately after Quiesce. Initialize also references it."
+  },
+  {
+   "original": "0xfffffe000b8bddf0",
+   "native_symbol": "_gIOPlatformPanicActionKey",
+   "evidence": "Original callPlatformFunction references this slot at 0xbc/0xcc; mapped native IOPlatformExpert::callPlatformFunction reads _gIOPlatformPanicActionKey in the equivalent later branch. IOPlatformActionsInitialize also references it."
   }
  ]
 }
