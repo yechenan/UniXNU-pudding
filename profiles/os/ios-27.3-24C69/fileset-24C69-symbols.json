@@ -12,6 +12,24 @@
    "evidence": "order+mnemonic .769, shared zalloc_permanent, unique unused candidate in neighbour gap"
   },
   {
+   "original": "0xfffffe000acd5d00",
+   "original_sha256": "5c76573d3981e01b7452270d2942ab16174bc93fcc550d612399f468da9d8d87",
+   "native_symbol": "_lck_rw_gate_destroy",
+   "evidence": "Original inlined lck_rw_gate_destroy: the function receives the gate pointer in x1 (ignoring x0), validates the gate tag at [x1] and performs destroy checks/atomics. Native export _lck_rw_gate_destroy is the thin ABI wrapper bti c; mov x0,x1; b _gate_destroy, and _gate_destroy begins with the same [x0,#0x10] tag check using the identical 0x37ab6fbbf7ab6fbb magic constant. The native compiler uses the thin wrapper+out-of-line _gate_destroy while the original inlines it into the exported wrapper."
+  },
+  {
+   "original": "0xfffffe000acd73b0",
+   "original_sha256": "3566b8989b76ebb3ea436cd38c8b3525651304081c4b3bdae4ca6a239e710289",
+   "native_symbol": "_lck_mtx_gate_try_close",
+   "evidence": "Ordered original/native sequence after _lck_mtx_gate_alloc_init: original has four inlined wrappers of sizes 78/87/77/71 instructions before _lck_mtx_gate_open; native has _lck_mtx_gate_destroy(3)->_gate_destroy, _lck_mtx_gate_free(3)->_gate_free, _lck_mtx_gate_try_close(23)->_gate_try_close, _lck_mtx_gate_close(23)->_gate_close. The 77-instruction third wrapper at 0xacd73b0 matches the try_close slot (it uses the lck_mtx gate pointer in x1, tag validation, CAS state attempt and returns 0/5 failure codes)."
+  },
+  {
+   "original": "0xfffffe000acd74e4",
+   "original_sha256": "e4be65d56674935d2a038ce57ce96d0f8f2050c81aa45608528e6df77f23d7c1",
+   "native_symbol": "_lck_mtx_gate_close",
+   "evidence": "Next in the same aligned four-function sequence is the 71-instruction fourth wrapper, corresponding to native _lck_mtx_gate_close (the close path after try-close, with the same gate tag checks and atomic state transition, ending before _lck_mtx_gate_open). Native export is the thin wrapper mov x1,x0/assert/call _gate_close; the original inlines the close body."
+  },
+  {
    "original": "0xfffffe000acdbfa4",
    "original_sha256": "fc40ae160d329d2103fe9e9278509ed29d360daa7f457b36a61ddb3db9e4b7d4",
    "native_symbol": "_printf",
