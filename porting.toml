@@ -26,6 +26,7 @@ procedure = [
 ]
 findings = [
   "The 24C69 report comparison workflow uses two retained diagnostics only, not a fresh kernel build. It checks provenance and distinguishes owner/target pairs from unique targets.",
+  "2026-12-20: The macOS strict-prelink concurrency group uses cancel-in-progress so a newer device commit supersedes an older diagnostic build. The exported-run results also confirm the 24-function fixture reduced CI reports from 254 to 212 references (211 owner-target pairs) with 0 stubs; a further locally verified proc_name pin is in the next device commit.",
   "2026-12-20 recovery: the no-rebuild comparison of runs 50519764370 and 50576142400 found the same normalized missing set (added=0, removed=0), not only the same count: 254 references, 253 owner-target pairs, 148 distinct targets and 26 owners. Matcher signature and per-method statistics agree although native/reference hashes differ.",
   "2026-12-20: One diagnostic macOS run exported its actual native and reference kernels as a prerelease for offline analysis; the exported hashes match the CI map inputs. No phone, boot image, partition or backup was touched.",
   "2026-12-20: Integrated the 24C69-pinned reviewed fixture into the selected profile and macOS workflow. After adding byte-identical accessors, crc32 and proc_name candidates, the exported-build matcher reports 29 reviewed mappings and strict emission reports 205 unresolved references in 204 owner-target pairs, 0 stubs, mapping_complete=false. This is a 49-reference reduction, not a qualified candidate.",
