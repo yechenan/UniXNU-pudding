@@ -48,6 +48,12 @@
    "evidence": "identical isolated bti c; dsb sy; ret body, unused native candidate"
   },
   {
+   "original": "0xfffffe000ae84144",
+   "original_sha256": "58e9cc5a5737c731fd85c43a43d61f18e794a505cfa19026c3b554a3c8cef18e",
+   "native_symbol": "_crc32",
+   "evidence": "identical instruction count 14 and mnemonic sequence .929 in a three-candidate gap; CRC implementation remains to be confirmed by instruction operands"
+  },
+  {
    "original": "0xfffffe000ae91f48",
    "original_sha256": "40f1541f2216a761731dc11681434dfa863b510a91473e8cf7beb45dd26b66d2",
    "native_symbol": "_buf_bawrite",
@@ -84,10 +90,22 @@
    "evidence": "unique unused gap candidate, mnemonic .851, two mapped callees shared"
   },
   {
+   "original": "0xfffffe000b1bf5f4",
+   "original_sha256": "676f37157e620f9a9e90e08b962d2f540ca660baa3134640b3a663f04a8d99cf",
+   "native_symbol": "_kern_channel_get_context",
+   "evidence": "entire 12-byte function is byte-identical to the native function (bti c; ldr x0,[x0,#0xb0]; ret); reusable identical accessor"
+  },
+  {
    "original": "0xfffffe000b1c03b8",
    "original_sha256": "c1ddec33d8d3aca5fbfbd5389acb4ac9929fde1090609fa5dd42aa0dc59cb951",
    "native_symbol": "_csproc_get_platform_identifier",
    "evidence": "unique unused gap candidate, mnemonic .923, shared mapped callee"
+  },
+  {
+   "original": "0xfffffe000b1c07e8",
+   "original_sha256": "461f0cd8c82fda303d244bd2e7d866dfa0a3a0e88e4e29eeaa32547988cb1a92",
+   "native_symbol": "_btlog_get_type",
+   "evidence": "entire 12-byte function is byte-identical to four native functions; selected an otherwise unbound exact twin (bti c; ldrb w0,[x0]; ret)"
   },
   {
    "original": "0xfffffe000b1fb988",
@@ -148,6 +166,12 @@
    "original_sha256": "540d4c1b6baf418bc2c1b68f97ab0f40fa7e3d71e72d06f1aa28ff12d213348d",
    "native_symbol": "_pmap_free_reserved_ppl_page",
    "evidence": "exact pmap function-name diagnostic string; native same API is no-op instead of unsupported panic"
+  },
+  {
+   "original": "0xfffffe000b54088c",
+   "original_sha256": "270e3f8691f72932d5b54c15ba75782fa0a900b4afe6ad4133552961da730434",
+   "native_symbol": "_serial_keyboard_start",
+   "evidence": "entire 16-byte function is byte-identical to an otherwise unbound native function among the repeated shape group"
   }
  ],
  "data": []
