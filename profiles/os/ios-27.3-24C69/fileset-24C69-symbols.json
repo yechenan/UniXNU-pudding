@@ -96,6 +96,18 @@
    "evidence": "same vm_map.c diagnostic string, shared callees/data, mnemonic .484, top by wide margin"
   },
   {
+   "original": "0xfffffe000add3748",
+   "original_sha256": "f1af82d101a3cacbfbc14ce825902314c70e6f3d1ad52658a000d193bb6e36d3",
+   "native_symbol": "_upl_dirty_page",
+   "evidence": "Both functions index the UPL element array at x0 + (x1<<3), check first word non-zero, then read flags word at +4 and return bit 2 via ubfx w0,w8,#2,#1 else 0. Original adds an explicit bounds check with 0x2bad tagged-pointer csel; the native _upl_dirty_page is the concise unprotected variant. Same return bit #2 confirms dirty-page identity."
+  },
+  {
+   "original": "0xfffffe000add3780",
+   "original_sha256": "0c1008028891282d605d4c849d5df26b495a581d2026d819f28ccdf546388839",
+   "native_symbol": "_upl_valid_page",
+   "evidence": "Both index UPL array at x0 + (x1<<3), test first word, read flags at +4, then compute valid as (1 - ((flags>>1)&1)) via mov w9,#1; bic w0,w9,w8,lsr #1 and return 0 when absent. Original adds bounds check only; exact bit logic matches native _upl_valid_page, not _upl_dirty_page (bit 2) or _upl_speculative_page (bit 5)."
+  },
+  {
    "original": "0xfffffe000ae01618",
    "original_sha256": "92e1cc77de44cad655edafa57372f869506bbad79e9dcd1a1ae50c28efc1f2e2",
    "native_symbol": "_mach_vm_region",
@@ -106,6 +118,12 @@
    "original_sha256": "6bf76552bb4ccf0f216adb3f4bc7500d626edc3c7137f2f55a11f90934bf906f",
    "native_symbol": "___memcpy_chk",
    "evidence": "same overflow diagnostic string and panic/memcpy callees, mnemonic .919"
+  },
+  {
+   "original": "0xfffffe000ae4e468",
+   "original_sha256": "7a19bae6d03d743d2533c0a4a80daae82d83cc1f203fead056edf43aaab50ae4",
+   "native_symbol": "_cpu_number",
+   "evidence": "Original is a tiny CPU-number getter returning the uint16 stored in per-CPU kernel data addressed from tpidr_el1 (offset 0x1b0 in newer layout). Native _cpu_number also returns uint16 CPU number in w0 (after per-CPU helper call; field at +0x230 in native layout). Same public CPU-number accessor semantics, differing inline/call form and per-CPU layout offsets."
   },
   {
    "original": "0xfffffe000ae4e478",
