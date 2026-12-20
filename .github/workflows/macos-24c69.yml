@@ -7,6 +7,10 @@ on:
       - 'board.toml'
       - 'profiles/os/ios-27.3-24C69/**'
       - 'scripts/check-24c69.py'
+      - 'scripts/check-pudding.py'
+      - 'scripts/check-prelink-report.py'
+      - 'dts/**'
+      - 'soc/sm8850/**'
       - 'patches/xnu-12377/**'
       - 'configs/pudding_ios27_defconfig'
   workflow_dispatch:
@@ -17,13 +21,14 @@ on:
         default: false
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: pudding-24c69-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   audit:
     runs-on: macos-26
-    timeout-minutes: 120
+    timeout-minutes: 75
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
       UNIXNU_IPSW_JOBS: '4'
@@ -31,11 +36,28 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           path: device
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - name: Check board and select profile
+        run: |
+          mkdir reports
+          python3 device/scripts/check-pudding.py | tee reports/board.log
+      - name: Read the first failed run's diagnostics without rebuilding it
+        id: prior
+        continue-on-error: true
+        uses: actions/download-artifact@v5
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50519764370
+          name: pudding-24C69-diagnostics-50519764370-1
+          path: prior
+      - name: Summarize previous failure from data only
+        if: steps.prior.outcome == 'success'
+        continue-on-error: true
+        run: python3 -I device/scripts/check-prelink-report.py prior previous
+      - uses: actions/checkout@v5
         with:
           repository: UniXNU/UniXNU
           ref: 7b1237932be1c66c85b39ddb702e1473deb1cc3b
@@ -45,7 +67,6 @@ jobs:
       - name: Select only the new OS profile
         run: |
           set -euo pipefail
-          mkdir reports
           test ! -e UniXNU/profiles/os/ios-27.3-24C69
           cp -R device/profiles/os/ios-27.3-24C69 UniXNU/profiles/os/
           git -C device rev-parse HEAD > reports/device.txt
@@ -64,7 +85,8 @@ jobs:
           ./unixnu ipsw fetch "${args[@]}"
           python3 "$d/scripts/check-24c69.py" ../reports/status.json | tee ../reports/inputs.json
           ./unixnu userdata --dry-run "${args[@]}" | tee ../reports/windows.log
-      - name: Build and record strict mapping diagnostics only
+      - name: Install macOS tools and validate board DTB
+        timeout-minutes: 12
         if: ${{ github.event_name == 'push' || inputs.prelink }}
         working-directory: UniXNU
         run: |
@@ -72,13 +94,33 @@ jobs:
           brew install llvm lld cmake ninja dtc mtools
           if ! command -v unifdef >/dev/null; then
             brew install unifdef
-            export PATH="$(brew --prefix unifdef)/bin:$PATH"
+            echo "$(brew --prefix unifdef)/bin" >> "$GITHUB_PATH"
           fi
-          export PATH="$(brew --prefix llvm)/bin:$(brew --prefix lld)/bin:$PATH"
+          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
+          echo "$(brew --prefix lld)/bin" >> "$GITHUB_PATH"
+          dtc -I dts -O dtb -i ../device/soc/sm8850/dts -o ../reports/pudding.dtb ../device/dts/pudding.dts
+          test "$(fdtget -tx ../reports/pudding.dtb /memory@8c0000000 reg)" = '8 c0000000 1 40000000'
+      - name: Fetch pinned source packages
+        timeout-minutes: 12
+        if: ${{ github.event_name == 'push' || inputs.prelink }}
+        working-directory: UniXNU
+        run: |
           d="$GITHUB_WORKSPACE/device"
           args=(-D "$d" --local-module "soc:sm8850=$d/soc/sm8850")
           ./unixnu fetch "${args[@]}"
+      - name: Build XNU and run strict prelink
+        if: ${{ github.event_name == 'push' || inputs.prelink }}
+        timeout-minutes: 45
+        working-directory: UniXNU
+        run: |
+          set -euo pipefail
+          d="$GITHUB_WORKSPACE/device"
+          args=(-D "$d" --local-module "soc:sm8850=$d/soc/sm8850")
           ./unixnu build kernel "${args[@]}" 2>&1 | tee ../reports/kernel-build.log
+      - name: Check mapping and parse the resulting fileset with DarwinBoot
+        if: ${{ github.event_name == 'push' || inputs.prelink }}
+        working-directory: UniXNU
+        run: |
           python3 - <<'PY'
           import hashlib,json,pathlib
           p=pathlib.Path('out/pudding/ios-27.3-24C69/pudding_ios27/kernel')
@@ -91,6 +133,10 @@ jobs:
               raise SystemExit('Strict mapping criteria not met; inspect reports')
           print('Mapping only; no runtime qualification')
           PY
+          python3 drivers/DarwinBoot/Test/test-kernel-parser.py out/pudding/ios-27.3-24C69/pudding_ios27/kernel/kernel.macho
+      - name: Publish small diagnostic summary even on failure
+        if: ${{ always() && (github.event_name == 'push' || inputs.prelink) }}
+        run: python3 -I device/scripts/check-prelink-report.py . current
       - uses: actions/upload-artifact@v4
         if: always()
         with:
