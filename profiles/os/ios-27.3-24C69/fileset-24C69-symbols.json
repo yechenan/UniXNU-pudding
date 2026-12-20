@@ -6,6 +6,12 @@
  "review_status": "first offline review batch; ABI still to be independently validated",
  "functions": [
   {
+   "original": "0xfffffe000ac7c60c",
+   "original_sha256": "d81a6809f44fa6dc4b5926986d74ff6c7aeec7cd278ab31bae93d2b5b4d2a2da",
+   "native_symbol": "_ml_get_hwclock",
+   "evidence": "Prior 24A446 reviewed profile records _ml_get_hwclock as a twelve-byte leaf body bti c; mrs x0,S3_4_C15_C10_6; ret, because S3_4_C15_C10_6 is KERNEL_CNTVCTSS_EL0 (non-speculative virtual counter). This 24C69 original is exactly that 12-byte leaf; native _ml_get_hwclock uses the same non-speculative counter read (isb; mrs x0,cntvct_el0; ret)."
+  },
+  {
    "original": "0xfffffe000ac84538",
    "original_sha256": "df657a90d9f531555b16913eef8443ff297a3086220eeae685d4a5ef0c6835f6",
    "native_symbol": "_kdp_register_callout",
@@ -78,6 +84,12 @@
    "evidence": "Exact 3-instruction accessor: bti c; ldrh w0,[x0,#0x538]; ret. Native _thread_get_tag is identical bti c; ldrh w0,[x0,#0x630]; ret; paired setter uses same 0x538 vs 0x630 layout offset."
   },
   {
+   "original": "0xfffffe000ad4636c",
+   "original_sha256": "8d9d5229bb16beb4bde6c314115f5f8b3200d9140c9c9eb729fa5f5159dbd1e9",
+   "native_symbol": "_get_task_pidsuspended",
+   "evidence": "Prior 24A446 profile records _get_task_pidsuspended as 16 bytes and kext-referenced. This 24C69 original is 16 bytes bti c; ldrb w8,[x0,#0x412]; and w0,w8,#1; ret. Native _get_task_pidsuspended is the same 16-byte bit getter ldrb w8,[x0,#0x5c1]; and w0,w8,#1; ret (field offset differs by layout)."
+  },
+  {
    "original": "0xfffffe000ad47728",
    "original_sha256": "89acc1ea0751ec503b5e20a7373a555a48f314a5f3aa3f16418a57b7e58f6fcc",
    "native_symbol": "_mach_to_bsd_errno",
@@ -94,6 +106,12 @@
    "original_sha256": "ccdd294cac35b76d5cf8ec2dc7cf5587ad6f442191f5e77d0e53b472f4dd30f7",
    "native_symbol": "_vm_map_copy_discard",
    "evidence": "same vm_map.c diagnostic string, shared callees/data, mnemonic .484, top by wide margin"
+  },
+  {
+   "original": "0xfffffe000ad967a0",
+   "original_sha256": "2f6fec562b8d4b942dbabb093a78571b830b4bdf3e9034964852bb7ddac7fbe5",
+   "native_symbol": "_vm_map_page_mask",
+   "evidence": "Prior 24A446 profile describes _vm_map_page_mask as returning ~(-1 << shift) with shift byte at map+0x2c, or using 14 on NULL. 24C69 original is the exact 9-instruction body cbz x0; ldrb w8,[x0,#0x2c]; else 14; mov w9,#-1; lsl; mvn. Native _vm_map_page_mask has the same NULL/shift/mask semantics with newer map layout (ldrh [x0,#0x44] and PAGE_SHIFT fallback from its own globals)."
   },
   {
    "original": "0xfffffe000ad9bc38",
@@ -142,6 +160,12 @@
    "original_sha256": "70c01cf568a210d3abd5353036159dfac4da5df7290c552ff007139d1bec104c",
    "native_symbol": "_ml_stack_remaining",
    "evidence": "Both compute SP-headroom against the current kernel stack bounds: original loads per-cpu cpu data from tpidr_el1+0x1b8, reads stack top [x8+0x18], subtracts 4 pages, compares SP against stack window, subtracts [x0+0xe8] and returns remaining bytes. Native calls cpu_number then reads same stack-top at [x0+0x238]+0x18 and performs identical sub #4,lsl #12 / ccmp / ldr [x0+0xe8] / sub x0,x8,x9. Same query with inlined vs call-based cpu lookup."
+  },
+  {
+   "original": "0xfffffe000ae56c90",
+   "original_sha256": "b2abba24172aa23b5c8b4a6573d9aa3f23a7a0a65a3328d891d0ff84d882bac8",
+   "native_symbol": "_ml_cpu_signal",
+   "evidence": "Prior 24A446 profile records _ml_cpu_signal (60 bytes): compares target MPIDR cluster with this CPU and writes S3_5_C15_C0_0 or S3_5_C15_C0_1 with the immediate IPI type. 24C69 original is exactly 15 instructions: mrs mpidr_el1, compare cluster byte, msr s3_5_c15_c0_0 or combined type in s3_5_c15_c0_1 + isb. Native has the same named symbol (refactored body)."
   },
   {
    "original": "0xfffffe000ae56ee4",
@@ -222,6 +246,12 @@
    "evidence": "unique unused gap candidate, mnemonic .898, shared mapped callee"
   },
   {
+   "original": "0xfffffe000aee7380",
+   "original_sha256": "852198e1b4c451d3b91325452354a05bc99f48923d8c38661bdfae335bd10d3d",
+   "native_symbol": "_vfs_context_iopolicy_unassigned_0x8000",
+   "evidence": "Prior 24A446 profile records this Darwin26 KPI as the same vfs-context-proc validation shape as _vfs_context_ignores_content_protection but tests P_VFS_IOPOLICY bit 0x8000, which native never sets so its symbol body returns false. 24C69 original has the full 80-byte validation path and tests the corresponding high policy bit from the proc flags word; binds the free native compatibility symbol."
+  },
+  {
    "original": "0xfffffe000aee8658",
    "original_sha256": "fd8886e8321fc053f02539bea312e2530ff91d52c27b77fa390f0d1eed4f01f2",
    "native_symbol": "_vnode_setmountedon",
@@ -258,6 +288,12 @@
    "evidence": "Both implement exact fsevent filtering: reject event id > 0xf, index a uint16 table by event id, return 0 when table entry is zero, otherwise compare vnode flag word at [x1,#0x72] with 0x12 and return (flag != 0x12). Native uses an unchecked indexed ldrh at table base +0xd10; original uses a strided explicit bounds check with 0x2bad tagged pointer csel before ldrh, and both use the same 0x12 comparison/cset ne return."
   },
   {
+   "original": "0xfffffe000aef2214",
+   "original_sha256": "8a4a3a2d5eacc0d88322ccd29a94720217c92e8363f2ddc4f861b9355b6ef71b",
+   "native_symbol": "_cp_os_version",
+   "evidence": "Prior 24A446 profile records _cp_os_version as 192 bytes, caching/parsing osversion into major<<24 | build letter<<16 | build number with fallback 1. 24C69 original is exactly 192 bytes (48 instructions) and has the same parser shape; native _cp_os_version (137 instructions) is the same named parser with XNU-native implementation details."
+  },
+  {
    "original": "0xfffffe000b1aec44",
    "original_sha256": "c9d3a4f5e981bba7e51df370f2e0c2ac3eb48d9eba9e20f362bc346849e9f0c6",
    "native_symbol": "_ktriage_record",
@@ -274,6 +310,12 @@
    "original_sha256": "b1dd9ff5da120675b30fe49ec40f25bc388cdcc25b41e78970f2afa692ec8278",
    "native_symbol": "_csblob_get_auxiliary_info",
    "evidence": "Original setter at 0xfffffe000b1bf568 stores the result at object+0xe8 when the old value disappears, and this immediate next function does bti c; ldr x0,[x0,#0xe8]; ret. Native except-layout _csblob_set_auxiliary_info stores at object+0xb8 and its immediate next function _csblob_get_auxiliary_info does bti c; ldr x0,[x0,#0xb8]; ret. Same adjacent set/get pair and matching slot roles, different struct layout offset."
+  },
+  {
+   "original": "0xfffffe000b1bf5c8",
+   "original_sha256": "27af5a91eea6ca97fe28e565647e8bdd6554df4be3de7ddd7c9b87b64897b1cc",
+   "native_symbol": "_csblob_get_trust_level",
+   "evidence": "Prior 24A446 profile records Darwin26 _csblob_get_trust_level as 44 bytes returning monitor trust level when csb_csm_obj set else -1; native returns -1 because this kernel has no monitor. 24C69 original is 44 bytes: authenticates csb_csm_obj at +0xf0 and returns trust-level field or -1. Same accessor and fallback semantics."
   },
   {
    "original": "0xfffffe000b1bf5f4",
@@ -312,6 +354,12 @@
    "evidence": "The original getter ends with ldrb flag byte and AND #1 extraction after proc_getcsflags/ubc_cs_blob_get; native _csproc_get_platform_binary ends identically with AND #1. The neighboring ambiguous candidate _csproc_get_platform_path uses UBFX #1 (#1) instead, ruling it out. Newer original layout stores the flag byte at +0xdc versus native +0xac."
   },
   {
+   "original": "0xfffffe000b1bffc0",
+   "original_sha256": "267101b7325a711208ea74b05653463d071554c02694d33dfba80f0805d70aa1",
+   "native_symbol": "_csfg_get_teamid",
+   "evidence": "Prior 24A446 profile records _csfg_get_teamid as 272 bytes: checks fileglob vnode -> UBC info -> cs_blobs -> teamid at blob+0xb8. 24C69 original is exactly 272 bytes in the code-signing fileglob sequence; native _csfg_get_teamid has the same named accessor on its layout."
+  },
+  {
    "original": "0xfffffe000b1c03b8",
    "original_sha256": "c1ddec33d8d3aca5fbfbd5389acb4ac9929fde1090609fa5dd42aa0dc59cb951",
    "native_symbol": "_csproc_get_platform_identifier",
@@ -348,6 +396,18 @@
    "evidence": "exact function-name diagnostic string, ubc_cs_getcdhash/panic/memcpy callees, mnemonic .645"
   },
   {
+   "original": "0xfffffe000b1fcaac",
+   "original_sha256": "b42faf35911a5490b47370b563cee3cc199107fb2ccb9c1add2bde9fa16de327",
+   "native_symbol": "_proc_getexecutablevnode",
+   "evidence": "Prior 24A446 profile records _proc_getexecutablevnode as 288 bytes before proc_gettty; takes proc_lock and resolves the executable vnode. 24C69 original is exactly 288 bytes immediately before _proc_getexecutablevnode_noblock; native free symbol _proc_getexecutablevnode is the matching named operation."
+  },
+  {
+   "original": "0xfffffe000b1fcbcc",
+   "original_sha256": "da7877db1f01894544ae8041941e9a85c7cd124702b586b7ec8313372ff90b92",
+   "native_symbol": "_proc_getexecutablevnode_noblock",
+   "evidence": "Prior 24A446 profile records the shorter 240-byte companion _proc_getexecutablevnode_noblock directly after _proc_getexecutablevnode, skipping proc_lock. 24C69 original is exactly 240 bytes right before matched _proc_gettty; native free symbol _proc_getexecutablevnode_noblock matches."
+  },
+  {
    "original": "0xfffffe000b2025dc",
    "original_sha256": "6093fdd3d959ebd2e704ba0b530470ceee27b3b2f81d673ccc8cdddeed17b8da",
    "native_symbol": "_proc_pgrpid",
@@ -374,14 +434,110 @@
   {
    "original": "0xfffffe000b2385d8",
    "original_sha256": "fdd546832e766735a67d44f9503f08505f7b5918f86c67ce04b5ecd1ec001172",
-   "native_symbol": "_query_trust_cache",
-   "evidence": "Original and native both begin _query_trust_cache by checking x1 non-null and selector x0 <= 3 (returning 4 on invalid input), then take the trust-cache runtime helper and inspect result status bytes against 0x24 and version 3, mapping mismatch to 0x38. Original uses stack struct around shared helper 0xb23a444 and optional output x19; native uses IORWLockRead + runtime function pointer, compares selector and result status in the same way. Ordered first trust query function after _load_legacy_trust_cache; matches native _query_trust_cache signature/validation."
+   "native_symbol": "_query_trust_cache_with_length",
+   "evidence": "CORRECTED against the ported 24A446 reviewed profile: original 0xb2385d8 is the 184-byte Darwin26 query_trust_cache(type, cdhash, length, token) function, i.e. _query_trust_cache_with_length, not the plain fixed-length wrapper. It validates x0<=3 and x1 non-NULL, uses shared query helper 0xb23a444 and returns 0x38 on status 0x24/version mismatch. Native _query_trust_cache_with_length is the short 8-instruction length-check wrapper that forwards to _query_trust_cache. Prior 24A446 entry records the same 184-byte original, KPI patch name, and Darwin26 length parameter."
+  },
+  {
+   "original": "0xfffffe000b23874c",
+   "original_sha256": "3e055374d4262be8cead043a3283853d766fda2b70980050148b69e4f339ac00",
+   "native_symbol": "_query_trust_cache_for_rem_with_length",
+   "evidence": "Prior 24A446 reviewed profile identifies the 128-byte Darwin26 KPI _query_trust_cache_for_rem_with_length(cdhash,length,rem_perms), sibling of the 184-byte query_trust_cache_with_length. 24C69 original 0xb23874c is exactly 128 bytes after that 184-byte function and before load_static_trust_cache; native free symbol _query_trust_cache_for_rem_with_length is the short length-check wrapper."
   },
   {
    "original": "0xfffffe000b238df4",
    "original_sha256": "2a315357da35f5c9074d1f1224b70b987991aee9270b0e56bff6eee52c8c05a6",
    "native_symbol": "_code_signing_configuration",
    "evidence": "Original and native _code_signing_configuration are the unique function between _code_signing_deallocate and _disable_code_signing_feature. Both honor two optional output pointers (cbz x0/x1 then store computed config words) and lazily compute/cache code-signing configuration state, with release-store publication. Original derives a compact config word from already-loaded security/developer-mode globals (bits for library validation/development/prod and AMFI state); native derives the equivalent configuration from amfi/cs boot arguments and stores the same pair of state words. The newer original replaces boot-arg parsing with cached security-state bits but preserves the two-out-parameter configuration accessor ABI."
+  },
+  {
+   "original": "0xfffffe000b238fb0",
+   "original_sha256": "a3f530d39af28ef4ea1cd11e4dc94ecf28d2737e5dc9c7125214308264b30e93",
+   "native_symbol": "_enable_developer_mode",
+   "evidence": "Prior 24A446 profile records _enable_developer_mode as 80 bytes in kern_codesigning.c immediately before _disable_developer_mode and after secure_channel_shared_page. 24C69 first 80-byte wrapper at 0xb238fb0 builds selector 0x1f with value 1 and calls shared helper 0xb23a444; native _enable_developer_mode sets w0=1 and branches to _xnu_toggle_developer_mode."
+  },
+  {
+   "original": "0xfffffe000b239000",
+   "original_sha256": "4e99366350e62ef486e85d8d17359dfdec7df6c65f63c7743d649d4f75780a08",
+   "native_symbol": "_disable_developer_mode",
+   "evidence": "Second 80-byte code-signing wrapper at 0xb239000 has identical shape to previous but stores zero in the selector value slot; prior profile records _disable_developer_mode as the 80-byte entry after _enable_developer_mode. Native _disable_developer_mode sets w0=0 and branches to the same toggle helper."
+  },
+  {
+   "original": "0xfffffe000b23906c",
+   "original_sha256": "3b0bf11df27ec131b2ddbe3145523a0b65c45f59744f3d2889c400e46a050e22",
+   "native_symbol": "_research_mode_state",
+   "evidence": "24C69 two research-state functions are 68-byte bit getters after the developer-mode pair. First at 0xb23906c reads global byte +0xc28; native _research_mode_state is the first of the named research getters and its final result reads global+0xb30. The second original reads +0xc29 and maps to extended variant. Same two-entry order/bit layout."
+  },
+  {
+   "original": "0xfffffe000b2390b0",
+   "original_sha256": "004a2aff608e1b726349a207ae28a0e202f7fa7306c815e61ae82f1e10bc6ba4",
+   "native_symbol": "_extended_research_mode_state",
+   "evidence": "Second 68-byte research-state getter at 0xb2390b0 reads global byte +0xc29, matching extended variant; native _extended_research_mode_state is the second named getter and its final result reads global+0xb31. Same mode computation and bit extraction."
+  },
+  {
+   "original": "0xfffffe000b2390f4",
+   "original_sha256": "d86db2ac2413609aad06eb2a7d0c6a21a2a2d87cd4f48fd87962a9af23c25d7d",
+   "native_symbol": "_restricted_execution_mode_enable",
+   "evidence": "Prior 24A446 profile records _restricted_execution_mode_enable as 64 bytes after extended_research_mode_state and identical masked shape; 24C69 original is 64 bytes constructing selector 6 in stack request and calling shared helper 0xb23a444. Native free symbol is the 2-instruction jump to its internal enable implementation."
+  },
+  {
+   "original": "0xfffffe000b239134",
+   "original_sha256": "3d518f567e8c17abd05b55cc1f28158ab1d5bab4f84e99b5b96c1ac11f0ace24",
+   "native_symbol": "_restricted_execution_mode_state",
+   "evidence": "Prior 24A446 profile records _restricted_execution_mode_state as 44 bytes right after restricted enable; 24C69 original is 44 bytes reading cs state pointer +0xc08, returning 0x35 or 0 when sentinel -1, else 0x2e. Native free symbol branches to implementation that returns 0x2e as no-monitor fallback; same named state accessor."
+  },
+  {
+   "original": "0xfffffe000b239160",
+   "original_sha256": "19ceae774bd7f6bb43dadcd6df5a6c442ddaca07affafea6ae5ef412a89bb076",
+   "native_symbol": "_update_csm_device_state",
+   "evidence": "Prior 24A446 profile records _update_csm_device_state as 72 bytes after restricted mode state, 24C69 original is 72 bytes constructing selector 8 with flag byte at stack+6 and calling 0xb23a444. Native free symbol is the short jump wrapper to the XNU implementation."
+  },
+  {
+   "original": "0xfffffe000b2391a8",
+   "original_sha256": "be3c3ebe0ca3fd40e17465544d88604ae2c1570296e0427919785fc4ca458b41",
+   "native_symbol": "_complete_security_boot_mode",
+   "evidence": "Prior 24A446 profile records _complete_security_boot_mode as 100 bytes after update_csm_device_state; 24C69 original is exactly 100 bytes constructing selector 9 request with input pointer, calling 0xb23a444, then storing boot mode word to global. Native _complete_security_boot_mode stores x0 boot mode to global after helper, same operation."
+  },
+  {
+   "original": "0xfffffe000b23920c",
+   "original_sha256": "224d4df0836ae187285a713f6eab38d506f106d5205135a58ab1548d5684fce9",
+   "native_symbol": "_garbage_collect_provisioning_profiles",
+   "evidence": "Prior 24A446 profile records _garbage_collect_provisioning_profiles as an 8-byte function right after complete_security_boot_mode, blacktop symbol confirms. 24C69 original at 0xb23920c is 8 bytes bti c; b 0xb239214 immediately after complete_security_boot_mode. Native free symbol is the no-op jump wrapper."
+  },
+  {
+   "original": "0xfffffe000b239934",
+   "original_sha256": "a200afd7dc7bedd1e4e1b16a1755ea0fa72de19c43c7015d99e4b3003cdbebcf",
+   "native_symbol": "_set_compilation_service_cdhash_ext",
+   "evidence": "Prior 24A446 profile records _set_compilation_service_cdhash_ext as 12 bytes passing 64-byte cdhash with length at +0x40 to compilation-service setter. 24C69 original is 12 bytes bti c; ldr x1,[x0,#0x40]; b 0xb23b5e0, in code-signing extended cdhash region before match variant. Native free symbol is the named extended setter wrapper."
+  },
+  {
+   "original": "0xfffffe000b2399b4",
+   "original_sha256": "844932f3bbca321042451da73a2ee7c5826734a61812da23d8da9dd1019fc799",
+   "native_symbol": "_match_compilation_service_cdhash_ext",
+   "evidence": "Prior 24A446 profile records _match_compilation_service_cdhash_ext as the 12-byte matching variant after setter and before unrestrict/local-signing getters. 24C69 original is 12 bytes bti c; ldr x1,[x0,#0x40]; b 0xb23b6c0, immediately before set_local_signing_public_key. Native free symbol is the extended match wrapper."
+  },
+  {
+   "original": "0xfffffe000b2399c0",
+   "original_sha256": "7dd7839a24880ee45caf3e53ae3ee80bce90031855cb5423c8f2abb61d826731",
+   "native_symbol": "_set_local_signing_public_key",
+   "evidence": "Prior 24A446 profile records _set_local_signing_public_key as 76 bytes, selector 0x1a to code-signing monitor, after compilation-service cdhash functions. 24C69 original at 0xb2399c0 is exactly 76 bytes constructing request type 0x1a with key pointer and calling 0xb23a444. Native free symbol _set_local_signing_public_key branches to monitor/kernel store with same selector role."
+  },
+  {
+   "original": "0xfffffe000b239a0c",
+   "original_sha256": "5edc804c650bbfb8af4c580f3ffe9afb983c7c87dd3282718902fe949e687b5e",
+   "native_symbol": "_get_local_signing_public_key",
+   "evidence": "Prior 24A446 profile records _get_local_signing_public_key as 84 bytes, monitor selector 0x1b returning key pointer or NULL. 24C69 original at 0xb239a0c is exactly 84 bytes constructing selector 0x1b request and returning response ptr only on success. Native free symbol _get_local_signing_public_key is the named getter."
+  },
+  {
+   "original": "0xfffffe000b239a60",
+   "original_sha256": "092cfe1bc3066d4a919d9eb3f96f09ae6a7e449850f55652d82d40dd5c0a87f6",
+   "native_symbol": "_unrestrict_local_signing_cdhash_ext",
+   "evidence": "Prior 24A446 profile records _unrestrict_local_signing_cdhash_ext as 80 bytes, monitor selector 0x1c with 64-byte cdhash length at +0x40; 24C69 original at 0xb239a60 is exactly 80 bytes loading [x0,#0x40] and submitting selector 0x1c with pair {x0,len} then calling 0xb23a444. Native free symbol is the no-monitor no-op wrapper."
+  },
+  {
+   "original": "0xfffffe000b25ba98",
+   "original_sha256": "631b6ef7fea1de0b3863e9cb29b5a76a01be115ed14c7e144302886f25dcbeae",
+   "native_symbol": "_csblob_register_profile",
+   "evidence": "Prior 24A446 profile records _csblob_register_profile as 152 bytes registering provisioning profile via monitor object csb_csm_obj, returning 0 when unsupported; native without monitor returns 0. 24C69 original is exactly 152 bytes (38 instructions) immediately before _ubc_info_init_internal; native free symbol _csblob_register_profile is the named compatibility stub."
   },
   {
    "original": "0xfffffe000b25d4e0",
@@ -396,6 +552,12 @@
    "evidence": "Original and native block-callback iterateObjects both iterate dictionary entry array at +0x20 for count at +0x14, preserve generation at +0xc, load callback pointer from block+0x10, pass block itself in x0 and key/value in x1/x2, then return generation==saved. Original adds explicit tagged-pointer bounds checks (0x2bad) for both key and value loads; native uses ldp x1,x2. Distinct from the function-pointer overload which expects context in x1 and function in x2; original takes only x1 block and calls [x1+0x10]."
   },
   {
+   "original": "0xfffffe000b3b2b44",
+   "original_sha256": "df7d2003fc301655e455b0f40e39ebf1660420895854de072eadd0402c3385a7",
+   "native_symbol": "__ZN11OSSerialize10setIndexedEb",
+   "evidence": "Prior 24A446 profile records OSSerialize::setIndexed(bool) as the only unmatched 156-byte function between binaryWithCapacity and addBinaryObject, matching the symbol-bearing XNU reference. 24C69 original is exactly 156 bytes at that ordered position; native free symbol __ZN11OSSerialize10setIndexedEb is the same named 20-instruction setter."
+  },
+  {
    "original": "0xfffffe000b443634",
    "original_sha256": "9128c527e2274be1c86889c9e538f6a2b1041517fd46c2d71a00945e22450866",
    "native_symbol": "__ZN12IODMACommand12OutputHost32EPS_NS_9Segment64EPvj",
@@ -406,6 +568,30 @@
    "original_sha256": "7b4649bc8eb8ed3ae87fb5efc6a734390f930bb9ee32b58efc1482d1265ef750",
    "native_symbol": "__ZN12IODMACommand12OutputHost64EPS_NS_9Segment64EPvj",
    "evidence": "Both IODMACommand segment output helpers store pair x1,x2 at base x3 plus index x4 scaled by entry size 16 and return 1. Native OutputHost64 uses add x8,x3,w4,uxtw#4; stp x1,x2,[x8]; mov w0,#1; ret. Original keeps the same ubfiz x8,x4,#4 and stp x1,x2 but adds an explicit bounds check with failure tagged pointer and csel before the same store/return. The native neighbor gap only contains OutputHost64."
+  },
+  {
+   "original": "0xfffffe000b452c60",
+   "original_sha256": "593a9c16016781b6e13f32b1a36f8d235b8aa911f79357ee7258b87ec78165ea",
+   "native_symbol": "__ZN18IOMemoryDescriptor26ktraceEmitPhysicalSegmentsEv",
+   "evidence": "Prior 24A446 profile records IOMemoryDescriptor::ktraceEmitPhysicalSegments() as 308 bytes, the only unmatched function between matched wireVirtual and writeBytes in the symbol-bearing XNU reference. 24C69 original is exactly 308 bytes at that ordered position; native free symbol __ZN18IOMemoryDescriptor26ktraceEmitPhysicalSegmentsEv is the named implementation."
+  },
+  {
+   "original": "0xfffffe000b4581dc",
+   "original_sha256": "9b8503cb7ff507094d0f4b3c4c786c5abfd77a5a2119f62c780af183df72d972",
+   "native_symbol": "__ZN18IOMemoryDescriptor10setContextEP8OSObject",
+   "evidence": "Prior 24A446 profile records IOMemoryDescriptor::setContext(OSObject*) as a 20-byte tail-call wrapper that forwards object plus fixed key to setContext(const OSSymbol*,OSObject*). 24C69 original at 0xb4581dc is exactly 20 bytes: mov x2,x1; load fixed key from global; branch to common setContext slow path 0xb457d34. Native free symbol __ZN18IOMemoryDescriptor10setContextEP8OSObject is the named overload."
+  },
+  {
+   "original": "0xfffffe000b490f3c",
+   "original_sha256": "d69e0f8fb452b39ab26370b58a2b4321c491b8787c62bd75dc50c662ebe4746c",
+   "native_symbol": "_IOCircularDataQueueEnqueue",
+   "evidence": "Prior 24A446 profile records _IOCircularDataQueueEnqueue as 400 bytes validating authenticated queue magic/data/size and storing entry. 24C69 original is exactly 400 bytes (100 instructions) in IOCircularDataQueue region after CopyMemoryDescriptor; native free symbol _IOCircularDataQueueEnqueue is the named implementation."
+  },
+  {
+   "original": "0xfffffe000b491300",
+   "original_sha256": "733c3d1deeb6a84f14f002c6bc55029f14eadbd3c09935b3cf0bde76e4a06179",
+   "native_symbol": "_IOCircularDataQueueCopyLatest",
+   "evidence": "Prior 24A446 profile records _IOCircularDataQueueCopyLatest as 68 bytes and directly named by IOHIDFamily __DATA_CONST pointer at same entry/segment. 24C69 original is exactly 68 bytes (17 instructions) in IOCircularDataQueue region; native free symbol _IOCircularDataQueueCopyLatest is the named operation."
   },
   {
    "original": "0xfffffe000b494cd0",
@@ -424,6 +610,12 @@
    "original_sha256": "cd1d406da2005bfbebd4714567fe30ff244a276d74bb1bda2801a7b1a101a738",
    "native_symbol": "_PE_parse_boot_argn",
    "evidence": "Public PE boot-argument parser: original wrapper shifts x0..x2 to x1..x3, selects PE bootArgs+0x6c and tail-calls the already-mapped _PE_parse_boot_argn_internal with w4=#0. Native _PE_parse_boot_argn is the only native public wrapper and calls the same internal with w4=#0; extra native precheck explains differing shape."
+  },
+  {
+   "original": "0xfffffe000b4f70d8",
+   "original_sha256": "8bef7d0205daa83ce5fbece0d01d2079430de61b17401d24d12bf10f0db13023",
+   "native_symbol": "_PE_parse_boot_arg_str",
+   "evidence": "Prior 24A446 profile records _PE_parse_boot_arg_str as 36 bytes: shifts name,buf,len to x1-x3, sets x0=boot-args command line, w4=1, branches _PE_parse_boot_argn_internal. 24C69 original at 0xb4f70d8 is exactly 36 bytes with those moves, global boot args +0x6c, w4=1, tail branch to already mapped original _PE_parse_boot_argn_internal. Native free symbol _PE_parse_boot_arg_str is the named force-string wrapper."
   },
   {
    "original": "0xfffffe000b53f020",
