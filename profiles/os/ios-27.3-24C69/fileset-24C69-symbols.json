@@ -138,6 +138,12 @@
    "evidence": "entire 12-byte function is byte-identical to the native function (bti c; ldr x0,[x0,#0xb0]; ret); reusable identical accessor"
   },
   {
+   "original": "0xfffffe000b1bf7a8",
+   "original_sha256": "f60399feae5ea52b8617ed7941f7c1785e8ac546ea91272acf372a6398549bea",
+   "native_symbol": "_csproc_get_teamid",
+   "evidence": "Full-body comparison of the three csproc getters: original main path finishes ldr x0,[x0,#0xb8] (64-bit pointer). Native get_signer_type finishes ldr w0,[x0,#0x24] (32-bit int), while native get_teamid finishes ldr x0,[x0,#0x88] (64-bit pointer). Same proc_getcsflags bit-29 check and ubc_cs_blob_get access path; only blob layout offset differs, so get_teamid is the unique matching semantics."
+  },
+  {
    "original": "0xfffffe000b1bf9f4",
    "original_sha256": "cc256b1ef4cefad5b62e22cb120741ee3db7113528581c0e36e176cc97816f1d",
    "native_symbol": "_csproc_get_platform_binary",
