@@ -90,6 +90,12 @@
    "evidence": "Exact 3-instruction accessor: bti c; ldrh w0,[x0,#0x538]; ret. Native _thread_get_tag is identical bti c; ldrh w0,[x0,#0x630]; ret; paired setter uses same 0x538 vs 0x630 layout offset."
   },
   {
+   "original": "0xfffffe000ad1f4bc",
+   "original_sha256": "15e9c81465efac6623f23e50ec9ccfe028aa75f4b8d009b2ad9962c2639727a8",
+   "native_symbol": "_thread_set_allocation_name",
+   "evidence": "Prior 24A446/23F84 reviewed profiles record _thread_set_allocation_name as 84 bytes: authenticates thread_ro at tpidr_el1+0x150 with discriminator 0x6d42, reads allocation_name at +0xc0 and stores only if empty. 24C69 original is exactly 84 bytes and has the same tpidr_el1+0x150, movk 0x6d42 autda, ldr [x16,#0xc0], null checks and conditional store path; native free _thread_set_allocation_name has the same logic."
+  },
+  {
    "original": "0xfffffe000ad4636c",
    "original_sha256": "8d9d5229bb16beb4bde6c314115f5f8b3200d9140c9c9eb729fa5f5159dbd1e9",
    "native_symbol": "_get_task_pidsuspended",
@@ -126,6 +132,12 @@
    "evidence": "Original 0xad9bc38 is the thin copyin wrapper immediately after _vm_map_copyout: it tests w3, uses cinc to encode the original boolean as stage flags 0x100/0x101 (cinc w3,w8,ne with w8=0x100), then tail-branches to the large vm_map_copyin_internal at 0xad9bc4c. Native _vm_map_copyin is the corresponding 4-instruction wrapper bti c; cmp w3,#0; cset w3,ne; b _vm_map_copyin_internal (0xfffffff007427bc0). Newer original uses flag encoding in the same LSB while native encodes 0/1; wrapper semantics and sole internal callee match."
   },
   {
+   "original": "0xfffffe000adcbf64",
+   "original_sha256": "bc74c5dddea0fba3483910e52839bb71601ab89dbf3f4b14b63eb85d28acc4c8",
+   "native_symbol": "_upl_page_present",
+   "evidence": "Prior 23F84/24A446 profile records _upl_page_present as 44 bytes returning upl[index].phys_addr != 0. 24C69 original is 44 bytes: sbfiz index<<3, bounds check with 0x2bad tagged pointer csel, ldr w8,[x9], cmp #0, cset ne. Native free _upl_page_present is the same phys_addr nonzero test without explicit bounds check."
+  },
+  {
    "original": "0xfffffe000add3748",
    "original_sha256": "f1af82d101a3cacbfbc14ce825902314c70e6f3d1ad52658a000d193bb6e36d3",
    "native_symbol": "_upl_dirty_page",
@@ -148,6 +160,12 @@
    "original_sha256": "6bf76552bb4ccf0f216adb3f4bc7500d626edc3c7137f2f55a11f90934bf906f",
    "native_symbol": "___memcpy_chk",
    "evidence": "same overflow diagnostic string and panic/memcpy callees, mnemonic .919"
+  },
+  {
+   "original": "0xfffffe000ae4e414",
+   "original_sha256": "a55033fcf65a5686fd2ef755a58b8087d42d2304b210c273c4b0eaf73b6d2686",
+   "native_symbol": "_cpu_to_processor",
+   "evidence": "Prior 24A446 profile records _cpu_to_processor as 84 bytes loading CpuDataEntries[cpu].cpu_data_vaddr and applying PERCPU_GET_RELATIVE(processor,cpu_data,cpu_data). 24C69 original is 84 bytes in CPU region: computes index (w0<<4)|8, reads table at 0xb8819f0 with bounds-check csel, subtracts per-cpu bases and loads relative processor pointer. Native free _cpu_to_processor is the same named per-cpu translation."
   },
   {
    "original": "0xfffffe000ae4e468",
@@ -304,6 +322,12 @@
    "original_sha256": "c9d3a4f5e981bba7e51df370f2e0c2ac3eb48d9eba9e20f362bc346849e9f0c6",
    "native_symbol": "_ktriage_record",
    "evidence": "Unique unbound native function in the mapped-neighbour gap, mnemonic sequence similarity .643, and shared kdebug_storage_alloc call; original is the larger Apple variant with debug/check code, native is the 91-instruction ktriage_record."
+  },
+  {
+   "original": "0xfffffe000b1b989c",
+   "original_sha256": "63f7baef323892990578a57f6f1fa48d54de1f990c7b9d95c9036bbd3fa539c5",
+   "native_symbol": "_get_aiotask",
+   "evidence": "Prior 24A446/23F84 profile records _get_aiotask as the exact 16-byte body bti c; mrs x8,tpidr_el1; ldr x0,[x8,#0x708]; ret (current_uthread()->uu_aio_task, source bsd/kern/kern_aio.c). 24C69 original at 0xb1b989c is byte-for-byte that body; native free _get_aiotask returns the same aio task from current uthread."
   },
   {
    "original": "0xfffffe000b1bf380",
@@ -538,6 +562,12 @@
    "original_sha256": "092cfe1bc3066d4a919d9eb3f96f09ae6a7e449850f55652d82d40dd5c0a87f6",
    "native_symbol": "_unrestrict_local_signing_cdhash_ext",
    "evidence": "Prior 24A446 profile records _unrestrict_local_signing_cdhash_ext as 80 bytes, monitor selector 0x1c with 64-byte cdhash length at +0x40; 24C69 original at 0xb239a60 is exactly 80 bytes loading [x0,#0x40] and submitting selector 0x1c with pair {x0,len} then calling 0xb23a444. Native free symbol is the no-monitor no-op wrapper."
+  },
+  {
+   "original": "0xfffffe000b239b48",
+   "original_sha256": "fceebd43c00eafad041db2b4dfaa2f83e40fde2d5ff35b2341b033f138be8297",
+   "native_symbol": "_csm_resolve_os_entitlements_from_proc",
+   "evidence": "Prior 24A446/23F84 profile records _csm_resolve_os_entitlements_from_proc as 240 bytes returning KERN_NOT_SUPPORTED (0x2e) when monitor disabled, otherwise resolving proc/task/pmap and monitor entitlements. 24C69 original is exactly 240 bytes and starts by testing the monitor-enabled byte at global+0xc20 and branches to fallback when clear; native free symbol returns 0x2e when no monitor is configured. Same named compatibility path."
   },
   {
    "original": "0xfffffe000b25ba98",
