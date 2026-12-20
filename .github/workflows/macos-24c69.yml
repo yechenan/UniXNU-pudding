@@ -69,6 +69,7 @@ jobs:
           set -euo pipefail
           test ! -e UniXNU/profiles/os/ios-27.3-24C69
           cp -R device/profiles/os/ios-27.3-24C69 UniXNU/profiles/os/
+          cp device/profiles/os/ios-27.3-24C69/fileset-24C69-symbols.json UniXNU/kits/XnuPrelink/fixtures/
           git -C device rev-parse HEAD > reports/device.txt
           git -C UniXNU rev-parse HEAD > reports/builder.txt
           xcodebuild -version

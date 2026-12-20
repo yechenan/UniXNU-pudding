@@ -1,0 +1,154 @@
+{
+ "inputs": {
+  "kernelcache_sha256": "0ffe82c125aca932857f50692b69af118d1c13ce511f4c0ab93a24a52582436f",
+  "entry": "com.apple.kernel"
+ },
+ "review_status": "first offline review batch; ABI still to be independently validated",
+ "functions": [
+  {
+   "original": "0xfffffe000ac84538",
+   "original_sha256": "df657a90d9f531555b16913eef8443ff297a3086220eeae685d4a5ef0c6835f6",
+   "native_symbol": "_kdp_register_callout",
+   "evidence": "order+mnemonic .769, shared zalloc_permanent, unique unused candidate in neighbour gap"
+  },
+  {
+   "original": "0xfffffe000acf84d8",
+   "original_sha256": "13f4c8803822d059b97e89c6ee8a5618d9356316b3f0998d0b7d896967d859be",
+   "native_symbol": "_sched_enable_acc_rail",
+   "evidence": "order+mnemonic .602, 3 mapped callees shared, first of two rail functions"
+  },
+  {
+   "original": "0xfffffe000acf87c4",
+   "original_sha256": "a9d05040f64a3c9d94a3143d5e318a5c84be270297b3ae8891e77ddb03cda346",
+   "native_symbol": "_sched_disable_acc_rail",
+   "evidence": "order+mnemonic .594, second of two rail functions, unique consistent assignment"
+  },
+  {
+   "original": "0xfffffe000ad8cc48",
+   "original_sha256": "eb9e2da4aa278d6f0b14a3f4986425ffd9a7c05c0b7450683a0144155bdafb8e",
+   "native_symbol": "_vm_kernel_addrhide",
+   "evidence": "unique unused native function between mapped anchors, mnemonic .712"
+  },
+  {
+   "original": "0xfffffe000ad8fc68",
+   "original_sha256": "ccdd294cac35b76d5cf8ec2dc7cf5587ad6f442191f5e77d0e53b472f4dd30f7",
+   "native_symbol": "_vm_map_copy_discard",
+   "evidence": "same vm_map.c diagnostic string, shared callees/data, mnemonic .484, top by wide margin"
+  },
+  {
+   "original": "0xfffffe000ae11be0",
+   "original_sha256": "6bf76552bb4ccf0f216adb3f4bc7500d626edc3c7137f2f55a11f90934bf906f",
+   "native_symbol": "___memcpy_chk",
+   "evidence": "same overflow diagnostic string and panic/memcpy callees, mnemonic .919"
+  },
+  {
+   "original": "0xfffffe000ae56ee4",
+   "original_sha256": "aff4a75f0d212d486d017c8d97110d534bb110f461d01315abddea98305ba5e1",
+   "native_symbol": "_OSSynchronizeIO",
+   "evidence": "identical isolated bti c; dsb sy; ret body, unused native candidate"
+  },
+  {
+   "original": "0xfffffe000ae91f48",
+   "original_sha256": "40f1541f2216a761731dc11681434dfa863b510a91473e8cf7beb45dd26b66d2",
+   "native_symbol": "_buf_bawrite",
+   "evidence": "same buf_bawrite string and vnode wait callee, matching entry sequence, mnemonic .413, unique gap"
+  },
+  {
+   "original": "0xfffffe000aee6638",
+   "original_sha256": "cbf1e0e3de5e38e95fdc35306d1b82736afa4bb97b8ec548d6dd5cdd40449269",
+   "native_symbol": "_vfs_vnodecovered_noblock",
+   "evidence": "unique unused gap candidate, mnemonic .898, shared mapped callee"
+  },
+  {
+   "original": "0xfffffe000aeea650",
+   "original_sha256": "b99bd1c6c7fb797496d25b938bf7404d292dc938124fb0cb3cbbe696deb5b983",
+   "native_symbol": "_VNOP_FSYNC",
+   "evidence": "vnop_fsync_desc data reference, same VNOP scaffold, mnemonic .615"
+  },
+  {
+   "original": "0xfffffe000aeec228",
+   "original_sha256": "bf44b4a7b741a6848ec6875c21d941db0dcf86382fc7ab922a4ffcb52857ccb9",
+   "native_symbol": "_VNOP_GETXATTR",
+   "evidence": "vnop_getxattr_desc data reference, unique gap, mnemonic .741"
+  },
+  {
+   "original": "0xfffffe000aeec330",
+   "original_sha256": "c47456cf59e08560461a66dfef68dd951849fcc31e7e12ea31a2779ce104d4a0",
+   "native_symbol": "_VNOP_STRATEGY",
+   "evidence": "vnop_strategy_desc data reference, same VNOP scaffold"
+  },
+  {
+   "original": "0xfffffe000b1bf380",
+   "original_sha256": "4ee0233c566a0a21881f8243a4963370b254b19a1e67823b78e325b6bade7911",
+   "native_symbol": "_csproc_get_blob",
+   "evidence": "unique unused gap candidate, mnemonic .851, two mapped callees shared"
+  },
+  {
+   "original": "0xfffffe000b1c03b8",
+   "original_sha256": "c1ddec33d8d3aca5fbfbd5389acb4ac9929fde1090609fa5dd42aa0dc59cb951",
+   "native_symbol": "_csproc_get_platform_identifier",
+   "evidence": "unique unused gap candidate, mnemonic .923, shared mapped callee"
+  },
+  {
+   "original": "0xfffffe000b1fb988",
+   "original_sha256": "711e5b617d9438163db369e501b175d074a353ddaba2e583dd4fd98630b52747",
+   "native_symbol": "_proc_parent",
+   "evidence": "same proc_parent diagnostic string, same locking/proc_rele structure, mnemonic .651, unique named gap"
+  },
+  {
+   "original": "0xfffffe000b1fc3e0",
+   "original_sha256": "2f01398feb84ba6ed4e9f9249c4e30e5f78d0f0a52e486a2db7cd9767e611ac2",
+   "native_symbol": "_proc_getcdhash_with_length",
+   "evidence": "exact function-name diagnostic string, ubc_cs_getcdhash/panic/memcpy callees, mnemonic .645"
+  },
+  {
+   "original": "0xfffffe000b2025dc",
+   "original_sha256": "6093fdd3d959ebd2e704ba0b530470ceee27b3b2f81d673ccc8cdddeed17b8da",
+   "native_symbol": "_proc_pgrpid",
+   "evidence": "identical ldr w0,[x0,#0x24]; ret accessor, mnemonic 1.0, unbound gap"
+  },
+  {
+   "original": "0xfffffe000b202b90",
+   "original_sha256": "089d45b68c731f28b08880b97fef7383cd5c5296faa40cb901aa8fe75bb0c72c",
+   "native_symbol": "_proc_get_syscall_filter_mask",
+   "evidence": "unique unused gap candidate, mnemonic .561, three mapped callees shared"
+  },
+  {
+   "original": "0xfffffe000b21aadc",
+   "original_sha256": "6a60420abb167cd0490c14ac86d48fd70d4112284df11dde1489d7b4921c0078",
+   "native_symbol": "_sysctl_handle_opaque",
+   "evidence": "unique gap top, mnemonic .955"
+  },
+  {
+   "original": "0xfffffe000b25d4e0",
+   "original_sha256": "d2fe1103fc31f753a8242d70c55b094c5e62ffee67071e62ec848a22087430e5",
+   "native_symbol": "_ubc_upl_commit_range",
+   "evidence": "unique unused gap candidate, mnemonic .734, two mapped callees shared"
+  },
+  {
+   "original": "0xfffffe000b494cd0",
+   "original_sha256": "b71d204c6ee8d3380668ae6af6f48fd56d6dc3a808dc85b62835e71f39e27e46",
+   "native_symbol": "__ZN10IOReporter16updateAllReportsEP5OSSetP19IOReportChannelListjPvS4_",
+   "evidence": "IOReporter data/meta-class context, best mnemonic .568 in three-candidate gap"
+  },
+  {
+   "original": "0xfffffe000b494f64",
+   "original_sha256": "83a0400d555a57de0d8d3855a3235f25de9a6b74535144ad6c889b84998de512",
+   "native_symbol": "__ZN10IOReporter12updateReportEP19IOReportChannelListjPvS2_",
+   "evidence": "IOReporter context, best mnemonic .520, distinct companion to updateAllReports"
+  },
+  {
+   "original": "0xfffffe000b53f020",
+   "original_sha256": "32dadb13acc47aca1578de9940fd30d71c9b59a3f53475797b48c3432b1c63ca",
+   "native_symbol": "_pmap_claim_reserved_ppl_page",
+   "evidence": "exact pmap function-name diagnostic string; native same API returns NULL instead of unsupported panic"
+  },
+  {
+   "original": "0xfffffe000b53f058",
+   "original_sha256": "540d4c1b6baf418bc2c1b68f97ab0f40fa7e3d71e72d06f1aa28ff12d213348d",
+   "native_symbol": "_pmap_free_reserved_ppl_page",
+   "evidence": "exact pmap function-name diagnostic string; native same API is no-op instead of unsupported panic"
+  }
+ ],
+ "data": []
+}
