@@ -192,5 +192,26 @@
    "evidence": "entire 16-byte function is byte-identical to an otherwise unbound native function among the repeated shape group"
   }
  ],
- "data": []
+ "data": [
+  {
+   "original": "0xfffffe0007ef4758",
+   "native_symbol": "__ZN12OSCollection9metaClassE",
+   "evidence": "Original __DATA_CONST pointer slot points at OSCollection::gMetaClass. Native has five sites pointing at its OSCollection::gMetaClass; only __ZN12OSCollection9metaClassE is the metaClass slot itself, the other four are subclass superClass slots. Direct class-to-metaclass identity."
+  },
+  {
+   "original": "0xfffffe0007ef4760",
+   "native_symbol": "__ZN8OSObject9metaClassE",
+   "evidence": "Original __DATA_CONST pointer slot points at OSObject::gMetaClass. Native has 64 sites pointing at that object; the exact root-class slot is uniquely __ZN8OSObject9metaClassE, while the others are subclass superClass fields."
+  },
+  {
+   "original": "0xfffffe0007ef47e8",
+   "native_symbol": "__ZN12IOUserClient9metaClassE",
+   "evidence": "Original __DATA_CONST pointer slot points at IOUserClient::gMetaClass. Native has seven pointers to that metaclass; only __ZN12IOUserClient9metaClassE is the class metaclass slot, the rest are subclass superClass slots."
+  },
+  {
+   "original": "0xfffffe0007f21d80",
+   "native_symbol": "__ZN18IOMemoryDescriptor9metaClassE",
+   "evidence": "Original __DATA_CONST pointer slot points at IOMemoryDescriptor::gMetaClass. Native has five pointers to that metaclass; only __ZN18IOMemoryDescriptor9metaClassE is the class metaclass slot, the rest are subclass superClass slots."
+  }
+ ]
 }
