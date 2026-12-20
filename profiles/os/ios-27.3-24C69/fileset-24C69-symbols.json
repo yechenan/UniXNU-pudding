@@ -24,6 +24,12 @@
    "evidence": "order+mnemonic .594, second of two rail functions, unique consistent assignment"
   },
   {
+   "original": "0xfffffe000ad19c28",
+   "original_sha256": "2b56ac4099f7c65800ba45ca2e8e1318d915b557b8b57626d0d4f1260023ab2a",
+   "native_symbol": "_task_reference",
+   "evidence": "Exported task-reference operation: original body performs the zone/refcount retain path with zone_id_require_panic and os_ref_panic_retain; native _task_reference is the sole unbound public wrapper and tail-calls _task_reference_grp(task,3), the same retained-reference operation in the native refcount implementation. Different compiler factoring/inlining explains size and shape differences."
+  },
+  {
    "original": "0xfffffe000ad47728",
    "original_sha256": "89acc1ea0751ec503b5e20a7373a555a48f314a5f3aa3f16418a57b7e58f6fcc",
    "native_symbol": "_mach_to_bsd_errno",
