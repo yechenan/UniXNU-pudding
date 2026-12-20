@@ -354,6 +354,12 @@
    "evidence": "unique unused gap candidate, mnemonic .734, two mapped callees shared"
   },
   {
+   "original": "0xfffffe000b37afc0",
+   "original_sha256": "c1bd9b345dd7ec9dcbb569ea808c1f018a7cc550f47fe2dd2a2176114a25f442",
+   "native_symbol": "__ZN12OSDictionary14iterateObjectsEU13block_pointerFbPK8OSSymbolP8OSObjectE",
+   "evidence": "Original and native block-callback iterateObjects both iterate dictionary entry array at +0x20 for count at +0x14, preserve generation at +0xc, load callback pointer from block+0x10, pass block itself in x0 and key/value in x1/x2, then return generation==saved. Original adds explicit tagged-pointer bounds checks (0x2bad) for both key and value loads; native uses ldp x1,x2. Distinct from the function-pointer overload which expects context in x1 and function in x2; original takes only x1 block and calls [x1+0x10]."
+  },
+  {
    "original": "0xfffffe000b443634",
    "original_sha256": "9128c527e2274be1c86889c9e538f6a2b1041517fd46c2d71a00945e22450866",
    "native_symbol": "__ZN12IODMACommand12OutputHost32EPS_NS_9Segment64EPvj",
