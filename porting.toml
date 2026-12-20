@@ -161,6 +161,7 @@ procedure = [
   "Boot only with RAM-only fastboot boot via runner; retrieve the pinned log tail read-only from Android after return."
 ]
 findings = [
+  "24C69: the Data seed builder derives its release from the selected device profile and checks the mounted OS SystemVersion.plist before creating a container. A historical --build 24A446 argument now fails closed. This does not validate the APFS volume digest or prove Data is mounted on device.",
   "24C69: the legacy BSD reader expects SHNGROOT v1 with two entries and a GPT OS window; the proposed v2 layout has two raw APFS windows and two tables. Do not reuse old extents or persistent log writes. Raw disk digests and policies are still pending.",
   "2026-11-11: Compact signed-prefix BSD VerifiedRoot integration and staging bounce-lock bounds fixes passed host tests and ARM64 focused compilation.",
   "2026-11-30: Provider-integrated isolated v3 staging installed real APFS, owner-manifest, and fbcon log-ring providers; isolated XNU link and prelink passed.",

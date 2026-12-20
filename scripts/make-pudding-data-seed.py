@@ -16,6 +16,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import tomllib
 import uuid
 from pathlib import Path
 
@@ -34,6 +35,36 @@ EMPTY_DIRS = (
 
 def log(message):
     print(f'pudding-data-seed: {message}', flush=True)
+
+
+def seed_target(device, requested=None):
+    """Read the selected donor from the device tree, never from an old CI default."""
+    board = tomllib.loads((device / 'board.toml').read_text(encoding='utf-8'))
+    profile = board['board']['os_profile']
+    if board['board']['name'] != 'pudding' or profile != 'ios-27.3-24C69':
+        raise ValueError('expected the pudding ios-27.3-24C69 board')
+    selected = tomllib.loads((device / 'profiles/os' / profile / 'profile.toml').read_text(encoding='utf-8'))
+    donor = selected['ipsw']
+    if selected['os']['name'] != profile or (donor['product'], donor['version'], donor['build'], donor['device_class']) != (
+            'iPhone18,3', '27.3', '24C69', 'v57ap'):
+        raise ValueError('inconsistent 24C69 IPSW profile')
+    if requested is not None and requested != donor['build']:
+        raise ValueError(f'--build {requested} differs from profile {donor["build"]}')
+    return donor['version'], donor['build']
+
+
+def check_os_volume(mount, expected):
+    """Verify the release before creating any Data container. Not a raw image digest check."""
+    base = mount.resolve(strict=True)
+    for rel in ('sbin/launchd', 'private/var', 'System/Library/CoreServices/SystemVersion.plist'):
+        p = base / rel
+        if not p.resolve().is_relative_to(base) or not (p.is_dir() if rel == 'private/var' else p.is_file()):
+            raise ValueError(f'missing or external OS input: {rel}')
+    info = plistlib.loads((base / 'System/Library/CoreServices/SystemVersion.plist').read_bytes())
+    actual = info.get('ProductVersion'), info.get('ProductBuildVersion')
+    if actual != expected or info.get('ProductName') != 'iPhone OS':
+        raise ValueError(f'wrong OS volume: expected {expected}, got {actual}')
+    return actual[1]
 
 
 def merge_plist(mount, home, name, values):
@@ -132,12 +163,13 @@ def main():
     parser.add_argument('--tree', type=Path, required=True, help='UniXNU checkout (with drivers/DarwinBoot)')
     parser.add_argument('--out', type=Path, required=True, help='Output packed data-seed.dbr path')
     parser.add_argument('--gib', type=int, default=8, help='APFS Data container size in GiB (3..1024)')
-    parser.add_argument('--build', default='24A446', help='IPSW build string for migration plist')
+    parser.add_argument('--build', help='Optional build assertion; defaults to the selected device profile')
     parser.add_argument('--skip-setup', action='store_true', help='Write purplebuddy/springboard skip-setup plists')
     parser.add_argument('--zh-hans', action='store_true', help='Set Simplified Chinese (zh-Hans-CN / zh_CN) locale')
     parser.add_argument('--uuid', default=DEFAULT_UUID, help='Target APFS volume UUID')
     args = parser.parse_args()
 
+    expected = seed_target(Path(__file__).resolve().parent.parent, args.build)
     if sys.platform != 'darwin':
         raise SystemExit('make-pudding-data-seed.py requires macOS (hdiutil)')
     if not 3 <= args.gib <= 1024:
@@ -158,8 +190,8 @@ def main():
         ))
         os_dev = attached_os['system-entities'][0]['dev-entry']
         try:
-            if not (os_mount / 'sbin/launchd').is_file() or not (os_mount / 'private/var').is_dir():
-                raise SystemExit(f'{args.os_dmg} is not an IPSW OS volume')
+            args.build = check_os_volume(os_mount, expected)
+            log(f'confirmed mounted iPhone OS {expected[0]} ({args.build})')
             raw = work / 'seed.cdr'
             subprocess.run(
                 ['hdiutil', 'create', '-size', f'{args.gib}g', '-layout', 'NONE', '-fs', 'APFS',
