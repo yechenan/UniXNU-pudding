@@ -96,6 +96,12 @@
    "evidence": "same vm_map.c diagnostic string, shared callees/data, mnemonic .484, top by wide margin"
   },
   {
+   "original": "0xfffffe000ad9bc38",
+   "original_sha256": "adc5f6f6f0d2c6c32ce51521ca45e1ea67067c8a8f4598e59f7da541fef87a9a",
+   "native_symbol": "_vm_map_copyin",
+   "evidence": "Original 0xad9bc38 is the thin copyin wrapper immediately after _vm_map_copyout: it tests w3, uses cinc to encode the original boolean as stage flags 0x100/0x101 (cinc w3,w8,ne with w8=0x100), then tail-branches to the large vm_map_copyin_internal at 0xad9bc4c. Native _vm_map_copyin is the corresponding 4-instruction wrapper bti c; cmp w3,#0; cset w3,ne; b _vm_map_copyin_internal (0xfffffff007427bc0). Newer original uses flag encoding in the same LSB while native encodes 0/1; wrapper semantics and sole internal callee match."
+  },
+  {
    "original": "0xfffffe000add3748",
    "original_sha256": "f1af82d101a3cacbfbc14ce825902314c70e6f3d1ad52658a000d193bb6e36d3",
    "native_symbol": "_upl_dirty_page",
