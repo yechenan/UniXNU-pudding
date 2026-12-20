@@ -78,6 +78,30 @@
    "evidence": "identical isolated bti c; dsb sy; ret body, unused native candidate"
   },
   {
+   "original": "0xfffffe000ae5844c",
+   "original_sha256": "184aac2d97cce98c066eb22bfb048176e30bc33531077ea0cb8f7cd3a7ce5668",
+   "native_symbol": "_ml_get_cpu_number",
+   "evidence": "Original scans the topology CPU table (count at topology+0x25c, authenticated table pointer at +0x278) for an input logical CPU id and returns the indexed number; native _ml_get_cpu_number scans its CPU table (count +0x664, pointer +0x678) with the same input mask and returns the same mapping. Grown table loop accounts for shape difference."
+  },
+  {
+   "original": "0xfffffe000ae584a8",
+   "original_sha256": "231092c12aa55a273c185f26c610c51fb0e317cdf88bbbdbb95323d1f68cfe99",
+   "native_symbol": "_ml_get_cluster_number",
+   "evidence": "Original scans the same topology table using the cluster selector to map an input CPU/cluster id; native _ml_get_cluster_number iterates the native topology table and reads the cluster field at table+8. Same topology-query operation and ABI, differing layout and hardening."
+  },
+  {
+   "original": "0xfffffe000ae58524",
+   "original_sha256": "becccef90cc8f42c25069d999d77feea2aa756356f7ef9396ccbd3f8b3d37908",
+   "native_symbol": "_ml_get_cpu_number_local",
+   "evidence": "Original reads current CPU affinity with mrs mpidr_el1 then scans the topology CPU table. Native _ml_get_cpu_number_local also starts mrs mpidr_el1 and scans its topology CPU table for the current logical CPU number. Same local-CPU query despite loop differences."
+  },
+  {
+   "original": "0xfffffe000ae58580",
+   "original_sha256": "387e55f1112966c39753ee2add86c2f738e29442d969d4d028950f786b18b781",
+   "native_symbol": "_ml_get_cluster_number_local",
+   "evidence": "Original reads mrs mpidr_el1 then walks the topology table using the local cluster selector. Native _ml_get_cluster_number_local also starts mrs mpidr_el1 and scans the cluster table for the current CPU. Same local-cluster query with newer loop/layout."
+  },
+  {
    "original": "0xfffffe000ae58600",
    "original_sha256": "28a07c2376621e85d9223a680ffcd0de87129a8a204e3c70155c56426b80f904",
    "native_symbol": "_ml_get_max_cpu_number",
