@@ -62,22 +62,23 @@ def compare(a,b):
     for (owner,target),n in after.items():
         targets[target]+=n
         owners[owner]+=n
-    lines=[f'refs={sum(after.values())} owner-target-pairs={len(after)} distinct-targets={len(targets)} owners={len(owners)}',
-           f'normalized-delta added={sum((after-before).values())} removed={sum((before-after).values())}',
-           f'native-identical={old["inputs"]["native_sha256"]==new["inputs"]["native_sha256"]} matcher-identical={old["matcher_signature"]==new["matcher_signature"]} reference-identical={old.get("reference_sha256")==new.get("reference_sha256")}',
-           'map-metrics '+(json.dumps(stats,sort_keys=True) if stats else 'unavailable')+f' same-metrics={old_stats==stats}']
-    lines.append('map-methods '+json.dumps(methods,sort_keys=True))
-    lines.append('methods-identical='+str(old_methods==methods))
-    lines.append('failed-statistics '+json.dumps(new.get('statistics',{}),sort_keys=True))
+    overview=[f'refs={sum(after.values())} owner-target-pairs={len(after)} distinct-targets={len(targets)} owners={len(owners)}',
+              f'normalized-delta added={sum((after-before).values())} removed={sum((before-after).values())}',
+              f'native-identical={old["inputs"]["native_sha256"]==new["inputs"]["native_sha256"]} matcher-identical={old["matcher_signature"]==new["matcher_signature"]} reference-identical={old.get("reference_sha256")==new.get("reference_sha256")}']
+    mapping=['map-metrics '+(json.dumps(stats,sort_keys=True) if stats else 'unavailable')+f' same-metrics={old_stats==stats}',
+             'map-methods '+json.dumps(methods,sort_keys=True), 'methods-identical='+str(old_methods==methods)]
     ranked=[f'{owner}={count}' for owner,count in sorted(owners.items(),key=lambda x:(-x[1],x[0]))]
-    lines.extend('owners '+', '.join(ranked[i:i+9]) for i in range(0,len(ranked),9))
     by_target=defaultdict(list)
     for (owner,target),n in sorted(after.items()):
         by_target[target].append((owner,n))
-    for target,entries in sorted(by_target.items()):
-        lines.append(f'missing target={target:#x} refs={sum(n for _,n in entries)} owners='+
-                     ','.join(f'{owner}:{n}' for owner,n in entries))
-    return lines
+    detail=[f'{target:#x}[{sum(n for _,n in entries)}]('+','.join(f'{owner}:{n}' for owner,n in entries)+')'
+            for target,entries in sorted(by_target.items())]
+    # GitHub keeps only a bounded number of annotations per check run. Pack the
+    # complete detail into a few long notices rather than truncating the tail.
+    return [' | '.join(overview), ' | '.join(mapping),
+            'failed-statistics '+json.dumps(new.get('statistics',{}),sort_keys=True),
+            'owners '+' || '.join(ranked),
+            'missing-detail '+' || '.join(detail)]
 
 if __name__=='__main__':
     lines=compare(audit(Path(sys.argv[1]),FIRST),audit(Path(sys.argv[2]),SECOND))
