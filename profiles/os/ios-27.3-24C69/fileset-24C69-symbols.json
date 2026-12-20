@@ -162,6 +162,12 @@
    "evidence": "IOReporter context, best mnemonic .520, distinct companion to updateAllReports"
   },
   {
+   "original": "0xfffffe000b4f69dc",
+   "original_sha256": "cd1d406da2005bfbebd4714567fe30ff244a276d74bb1bda2801a7b1a101a738",
+   "native_symbol": "_PE_parse_boot_argn",
+   "evidence": "Public PE boot-argument parser: original wrapper shifts x0..x2 to x1..x3, selects PE bootArgs+0x6c and tail-calls the already-mapped _PE_parse_boot_argn_internal with w4=#0. Native _PE_parse_boot_argn is the only native public wrapper and calls the same internal with w4=#0; extra native precheck explains differing shape."
+  },
+  {
    "original": "0xfffffe000b53f020",
    "original_sha256": "32dadb13acc47aca1578de9940fd30d71c9b59a3f53475797b48c3432b1c63ca",
    "native_symbol": "_pmap_claim_reserved_ppl_page",
