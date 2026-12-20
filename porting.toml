@@ -25,6 +25,7 @@ procedure = [
   "Track all hardware milestones, candidate hashes and runner transcripts in docs/BRINGUP_STATUS.md."
 ]
 findings = [
+  "The 24C69 report comparison workflow uses two retained diagnostics only, not a fresh kernel build. It checks provenance and distinguishes owner/target pairs from unique targets.",
   "24C69 CI now validates the DTS and separates host tool installation, pinned source retrieval, kernel build, and DarwinBoot file parsing. The first run failed after input validation; the exact cause requires the diagnostic record.",
   "24C69: pinned UniXNU 7b123793 resolved 30 roots and 38 dependency records in a 302-member fileset. Dependency names do not establish symbol bindings.",
   "2026-10-26: SoC feed sm8850 drafted (UniXNU-sm8850-common local). Board config written from p11u dtbo + pandora cross-checks.",
@@ -414,6 +415,7 @@ inputs = ["Persistent pinned-tail log ring (257 contiguous 4 KiB blocks after th
 configuration = ["Watchdog compatibility driver (drivers/PuddingWatchdog.cpp), scripts/pudding_stall_trace.c, and staged provider scripts keep early diagnostics non-destructive and auditable."]
 procedure = ["Inspect the macOS 26 reports for the selected device commit, input identities, closure and mapping status. No device I/O is required."]
 findings = [
+  "Runs 50519764370 and 50576142400 each reported 254 unresolved references in 253 owner/target pairs across 26 owners with zero stubs. Neither wrote a candidate; no run-time qualification is implied.",
   "24C69 CI reads the failed or emitted report using fixed input pins and publishes counts only. Missing reports are not counted as zero unresolved references.",
   "24C69: firmware preflight now checks the entire 64-bit DRAM base, rejects an alias with matching low 32 bits, and checks the selected pudding window.",
   "24C69: scripts/check-24c69.py validates five input files, the board profile, dependency closure and trustcache layouts. The workflow checks mapping separately; neither check boots a device.",
