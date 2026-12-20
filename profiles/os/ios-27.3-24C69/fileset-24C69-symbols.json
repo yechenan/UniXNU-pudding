@@ -246,6 +246,12 @@
    "evidence": "vnop_strategy_desc data reference, same VNOP scaffold"
   },
   {
+   "original": "0xfffffe000aeec830",
+   "original_sha256": "12c669a6ed4c2fd51a389e9c1d26dc7553b235b9906910e5d145c7cd403fe609",
+   "native_symbol": "_need_fsevent",
+   "evidence": "Both implement exact fsevent filtering: reject event id > 0xf, index a uint16 table by event id, return 0 when table entry is zero, otherwise compare vnode flag word at [x1,#0x72] with 0x12 and return (flag != 0x12). Native uses an unchecked indexed ldrh at table base +0xd10; original uses a strided explicit bounds check with 0x2bad tagged pointer csel before ldrh, and both use the same 0x12 comparison/cset ne return."
+  },
+  {
    "original": "0xfffffe000b1aec44",
    "original_sha256": "c9d3a4f5e981bba7e51df370f2e0c2ac3eb48d9eba9e20f362bc346849e9f0c6",
    "native_symbol": "_ktriage_record",
