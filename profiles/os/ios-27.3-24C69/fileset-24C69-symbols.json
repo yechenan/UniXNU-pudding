@@ -120,6 +120,12 @@
    "evidence": "proc_name(pid,buf,size): original argument shuffle, proc_find, strlcpy and zero-fill match the native _proc_name context; best gap mnemonic similarity .605 with two mapped callees shared"
   },
   {
+   "original": "0xfffffe000b1fc088",
+   "original_sha256": "aea2b55f8d66abe630c162c148a2eace9021fda1be01b90575a43db9d1b38486",
+   "native_symbol": "_proc_task",
+   "evidence": "Same conditional proc->task accessor: original reads proc+0x768 and flag byte +0x448, tests bit 2 and returns NULL when clear; native _proc_task uses its own task pointer base and flag byte +0x470, same bit test and conditional-select with mnemonic similarity .800. Different offsets reflect per-kernel struct layout."
+  },
+  {
    "original": "0xfffffe000b1fc3e0",
    "original_sha256": "2f01398feb84ba6ed4e9f9249c4e30e5f78d0f0a52e486a2db7cd9767e611ac2",
    "native_symbol": "_proc_getcdhash_with_length",
