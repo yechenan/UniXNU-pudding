@@ -20,7 +20,7 @@ on:
         type: boolean
         default: false
 permissions:
-  contents: read
+  contents: write
   actions: read
 concurrency:
   group: pudding-24c69-${{ github.ref }}
@@ -117,6 +117,31 @@ jobs:
           d="$GITHUB_WORKSPACE/device"
           args=(-D "$d" --local-module "soc:sm8850=$d/soc/sm8850")
           ./unixnu build kernel "${args[@]}" 2>&1 | tee ../reports/kernel-build.log
+      - name: Export actual native and reference kernels for offline diagnosis
+        if: ${{ always() && (github.event_name == 'push' || inputs.prelink) }}
+        continue-on-error: true
+        working-directory: UniXNU
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          out=out/pudding/ios-27.3-24C69/pudding_ios27
+          export_dir=../export-$GITHUB_RUN_ID
+          mkdir -p "$export_dir"
+          cp "$out/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837/mach.development.bcm2837.unstripped.noctf" "$export_dir/native.macho"
+          cp "$out/tree/build/xnu/fileset-reference/mach.release.bcm2837.unstripped.noctf" "$export_dir/reference.macho"
+          for f in kernel/kernel.map.json kernel/kernel.failed.json kernel/kernel.json logs/prelink.log logs/kernel.log; do
+            if [ -f "$out/$f" ]; then cp "$out/$f" "$export_dir/$(basename "$f")"; fi
+          done
+          cp ../reports/kernel-build.log "$export_dir/kernel-build.log"
+          cp ../reports/inputs.json "$export_dir/inputs.json"
+          cp ../reports/status.json "$export_dir/status.json"
+          shasum -a 256 "$export_dir"/*
+          gh release create "analysis-24c69-$GITHUB_RUN_ID" "$export_dir"/* \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "24C69 prelink analysis inputs $GITHUB_RUN_ID" \
+            --notes "Diagnostic inputs for the 24C69 prelink work. Not a bootable release." \
+            --prerelease
       - name: Check mapping and parse the resulting fileset with DarwinBoot
         if: ${{ github.event_name == 'push' || inputs.prelink }}
         working-directory: UniXNU
