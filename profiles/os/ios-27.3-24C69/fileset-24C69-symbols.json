@@ -114,6 +114,12 @@
    "evidence": "same proc_parent diagnostic string, same locking/proc_rele structure, mnemonic .651, unique named gap"
   },
   {
+   "original": "0xfffffe000b1fbaf8",
+   "original_sha256": "0087ba03cad30d77d7e4aa26755a256b3c4e66b94964bb33e455e4ea8c95adfc",
+   "native_symbol": "_proc_name",
+   "evidence": "proc_name(pid,buf,size): original argument shuffle, proc_find, strlcpy and zero-fill match the native _proc_name context; best gap mnemonic similarity .605 with two mapped callees shared"
+  },
+  {
    "original": "0xfffffe000b1fc3e0",
    "original_sha256": "2f01398feb84ba6ed4e9f9249c4e30e5f78d0f0a52e486a2db7cd9767e611ac2",
    "native_symbol": "_proc_getcdhash_with_length",
