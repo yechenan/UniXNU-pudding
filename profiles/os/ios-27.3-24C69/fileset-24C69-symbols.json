@@ -204,6 +204,12 @@
    "evidence": "Same vnode_authorize wrapper: both begin bti c; ldrb w8,[x0,#0x71]; cmp w8,#8; b.ne; mov w0,#0; ret. Slow path loads vnode auth context global, calls the authorization helper, maps rc==1 to 0xd, and returns stored error when nonzero else mapped rc. Original differs only in newer struct/global offsets and PAC save sequence."
   },
   {
+   "original": "0xfffffe000aec4838",
+   "original_sha256": "280c5f2b99aa5f74e694b4c5f97dfb142bca00b1c244b56bc9701163d56a2c58",
+   "native_symbol": "_graftdmg",
+   "evidence": "Original region is ordered graftdmg helper (0xaec41d0), graft_secureboot_cryptex, graft_secureboot_read_metadata, graft_secureboot_read_fd, then the thin 4-instruction wrapper at 0xaec4838, then ungraftdmg. The wrapper passes x3=0 and x4=0 and tail-branches to the graftdmg helper while preserving x0-x2 (device, mount, is_secureboot args). Native has exactly one graft API symbol _graftdmg plus _ungraftdmg; _graftdmg is the only unbound public counterpart and native compiler inlines the helper chain into 173-instruction body. Same public operation, differing compiler factoring."
+  },
+  {
    "original": "0xfffffe000aee6638",
    "original_sha256": "cbf1e0e3de5e38e95fdc35306d1b82736afa4bb97b8ec548d6dd5cdd40449269",
    "native_symbol": "_vfs_vnodecovered_noblock",
