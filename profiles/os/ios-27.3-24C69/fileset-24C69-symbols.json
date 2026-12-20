@@ -24,6 +24,12 @@
    "evidence": "order+mnemonic .594, second of two rail functions, unique consistent assignment"
   },
   {
+   "original": "0xfffffe000ad47728",
+   "original_sha256": "89acc1ea0751ec503b5e20a7373a555a48f314a5f3aa3f16418a57b7e58f6fcc",
+   "native_symbol": "_mach_to_bsd_errno",
+   "evidence": "Both functions map a Mach return code in w0 through a table to a BSD errno and return 5 for out-of-range values. Original uses a hardened pointer-authenticated table load for codes up to 0x39 (newer table); native uses a direct table lookup for codes up to 0x38. Same error-translation API and ABI."
+  },
+  {
    "original": "0xfffffe000ad8cc48",
    "original_sha256": "eb9e2da4aa278d6f0b14a3f4986425ffd9a7c05c0b7450683a0144155bdafb8e",
    "native_symbol": "_vm_kernel_addrhide",
@@ -40,6 +46,12 @@
    "original_sha256": "6bf76552bb4ccf0f216adb3f4bc7500d626edc3c7137f2f55a11f90934bf906f",
    "native_symbol": "___memcpy_chk",
    "evidence": "same overflow diagnostic string and panic/memcpy callees, mnemonic .919"
+  },
+  {
+   "original": "0xfffffe000ae4e478",
+   "original_sha256": "5b223b2402a994cfe0517c70e048c0179b927758ec39ca2773df782c6ad311dc",
+   "native_symbol": "_ml_get_wake_timebase",
+   "evidence": "Both are four-instruction accessors loading a 64-bit global timebase pointer and returning it in x0 (original topology global +0x2b0, native +0x580); identical mnemonic sequence 1.0, no other candidate has more than .75."
   },
   {
    "original": "0xfffffe000ae56ee4",
