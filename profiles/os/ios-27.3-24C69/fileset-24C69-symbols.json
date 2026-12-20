@@ -138,6 +138,12 @@
    "evidence": "entire 12-byte function is byte-identical to the native function (bti c; ldr x0,[x0,#0xb0]; ret); reusable identical accessor"
   },
   {
+   "original": "0xfffffe000b1bf9f4",
+   "original_sha256": "cc256b1ef4cefad5b62e22cb120741ee3db7113528581c0e36e176cc97816f1d",
+   "native_symbol": "_csproc_get_platform_binary",
+   "evidence": "The original getter ends with ldrb flag byte and AND #1 extraction after proc_getcsflags/ubc_cs_blob_get; native _csproc_get_platform_binary ends identically with AND #1. The neighboring ambiguous candidate _csproc_get_platform_path uses UBFX #1 (#1) instead, ruling it out. Newer original layout stores the flag byte at +0xdc versus native +0xac."
+  },
+  {
    "original": "0xfffffe000b1c03b8",
    "original_sha256": "c1ddec33d8d3aca5fbfbd5389acb4ac9929fde1090609fa5dd42aa0dc59cb951",
    "native_symbol": "_csproc_get_platform_identifier",
