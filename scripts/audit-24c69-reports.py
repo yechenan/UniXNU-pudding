@@ -1,5 +1,5 @@
 """Inspect two completed failed jobs as data only. No donor bytes or addresses in output."""
-from collections import Counter
+from collections import Counter, defaultdict
 import json
 import os
 from pathlib import Path
@@ -40,6 +40,7 @@ def audit(base,revision):
             pairs[(owner,(int(address,16)-slide)%(1<<64))]+=count
     check(pairs,'no missing references in failure')
     metrics={}
+    full_stats={}
     if (base/KERNEL/'kernel.map.json').is_file():
         mapping=json.loads(read(base,KERNEL+'/kernel.map.json'))
         for key in ('inputs','matcher_signature','matcher_version','reference_sha256'):
@@ -51,11 +52,12 @@ def audit(base,revision):
         metrics['reviewed_data']=stats['data_by_method'].get('reviewed',0)
         metrics['double_bind']=stats['conflicts'].get('double-bind',0)
         check(all(type(n) is int and n>=0 for n in metrics.values()),'non-numeric statistic')
-    return pairs,metrics,r
+        full_stats=stats
+    return pairs,metrics,r,full_stats
 
 def compare(a,b):
-    before,old_stats,old=a
-    after,stats,new=b
+    before,old_stats,old,old_methods=a
+    after,stats,new,methods=b
     targets=Counter();owners=Counter()
     for (owner,target),n in after.items():
         targets[target]+=n
@@ -64,8 +66,17 @@ def compare(a,b):
            f'normalized-delta added={sum((after-before).values())} removed={sum((before-after).values())}',
            f'native-identical={old["inputs"]["native_sha256"]==new["inputs"]["native_sha256"]} matcher-identical={old["matcher_signature"]==new["matcher_signature"]} reference-identical={old.get("reference_sha256")==new.get("reference_sha256")}',
            'map-metrics '+(json.dumps(stats,sort_keys=True) if stats else 'unavailable')+f' same-metrics={old_stats==stats}']
+    lines.append('map-methods '+json.dumps(methods,sort_keys=True))
+    lines.append('methods-identical='+str(old_methods==methods))
+    lines.append('failed-statistics '+json.dumps(new.get('statistics',{}),sort_keys=True))
     ranked=[f'{owner}={count}' for owner,count in sorted(owners.items(),key=lambda x:(-x[1],x[0]))]
     lines.extend('owners '+', '.join(ranked[i:i+9]) for i in range(0,len(ranked),9))
+    by_target=defaultdict(list)
+    for (owner,target),n in sorted(after.items()):
+        by_target[target].append((owner,n))
+    for target,entries in sorted(by_target.items()):
+        lines.append(f'missing target={target:#x} refs={sum(n for _,n in entries)} owners='+
+                     ','.join(f'{owner}:{n}' for owner,n in entries))
     return lines
 
 if __name__=='__main__':
