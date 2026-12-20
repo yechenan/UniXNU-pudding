@@ -36,10 +36,28 @@
    "evidence": "order+mnemonic .594, second of two rail functions, unique consistent assignment"
   },
   {
+   "original": "0xfffffe000acff0d8",
+   "original_sha256": "f05745126be9f9e754da652d9931ea5f623de48b8bdbac9958807d82f1bf090d",
+   "native_symbol": "_smr_leave",
+   "evidence": "Original smr_leave path reads percpu CPU index from tpidr_el1+0x1b0, indexes smr->percpu stride 0x80, clears active slot with stlr xzr, decrements per-cpu nesting count at +0x1c0, and only on last exit checks deferred/ipi flags then takes slow path. Native _smr_leave calls cpu_number, loads smr->percpu at +0x10, strides 0x80 and clears the same active slot with stlr xzr before decrement/check path; the newer original inlines cpu_number and differs in debug/prologue. Neighbor order also matches _smr_enter, _smr_leave, _smr_ack_ipi."
+  },
+  {
    "original": "0xfffffe000ad19c28",
    "original_sha256": "2b56ac4099f7c65800ba45ca2e8e1318d915b557b8b57626d0d4f1260023ab2a",
    "native_symbol": "_task_reference",
    "evidence": "Exported task-reference operation: original body performs the zone/refcount retain path with zone_id_require_panic and os_ref_panic_retain; native _task_reference is the sole unbound public wrapper and tail-calls _task_reference_grp(task,3), the same retained-reference operation in the native refcount implementation. Different compiler factoring/inlining explains size and shape differences."
+  },
+  {
+   "original": "0xfffffe000ad1e740",
+   "original_sha256": "a68887cb2c7d0db5b8492f2b3c51dc1becd0dcda84627b1d3cf1df8e65e242c8",
+   "native_symbol": "_thread_set_tag",
+   "evidence": "Exact 4-instruction atomic accessor including instruction choice: bti c; add x8,x0,#0x538; ldseth w1,w0,[x8]; ret. Native _thread_set_tag is identical bti c; add x8,x0,#0x630; ldseth w1,w0,[x8]; ret; only field offset changed."
+  },
+  {
+   "original": "0xfffffe000ad1e750",
+   "original_sha256": "2c7568f48e4eeca19c4f4e9f57f46738e112da97d51a2f37b8c513490bef59cb",
+   "native_symbol": "_thread_get_tag",
+   "evidence": "Exact 3-instruction accessor: bti c; ldrh w0,[x0,#0x538]; ret. Native _thread_get_tag is identical bti c; ldrh w0,[x0,#0x630]; ret; paired setter uses same 0x538 vs 0x630 layout offset."
   },
   {
    "original": "0xfffffe000ad47728",
@@ -58,6 +76,12 @@
    "original_sha256": "ccdd294cac35b76d5cf8ec2dc7cf5587ad6f442191f5e77d0e53b472f4dd30f7",
    "native_symbol": "_vm_map_copy_discard",
    "evidence": "same vm_map.c diagnostic string, shared callees/data, mnemonic .484, top by wide margin"
+  },
+  {
+   "original": "0xfffffe000ae01618",
+   "original_sha256": "92e1cc77de44cad655edafa57372f869506bbad79e9dcd1a1ae50c28efc1f2e2",
+   "native_symbol": "_mach_vm_region",
+   "evidence": "Nearly identical 8-instruction wrapper: both test x0==NULL and return 4, treat flavor 0xa as 9 via cmp/csel (same instruction set, slightly different schedule), then tail-call the underlying mach_vm_region helper. Original neighbors are _mach_vm_behavior_set and _mach_vm_purgable_control_external, matching the native mach_vm_region sequence."
   },
   {
    "original": "0xfffffe000ae11be0",
@@ -118,6 +142,18 @@
    "original_sha256": "40f1541f2216a761731dc11681434dfa863b510a91473e8cf7beb45dd26b66d2",
    "native_symbol": "_buf_bawrite",
    "evidence": "same buf_bawrite string and vnode wait callee, matching entry sequence, mnemonic .413, unique gap"
+  },
+  {
+   "original": "0xfffffe000aeb4f54",
+   "original_sha256": "29a3d38acb8a600e9719f081fad28d27a3bb22e4b4d88cbbf6894ca8e48a25eb",
+   "native_symbol": "_vnode_lookup",
+   "evidence": "Exact 3-instruction wrapper: bti c; mov x4,#0; b _vnode_lookupat. Original tail-call target 0xfffffe000aeb4e20 is mapped _vnode_lookupat; native _vnode_lookup is bti c; mov x4,#0; b 0xfffffff007599604, and 0xfffffff007599604 is native _vnode_lookupat."
+  },
+  {
+   "original": "0xfffffe000aebcc50",
+   "original_sha256": "b39de92e7af48e98977a19f5a14abf698adbcabcfeeb0f147f5a8d3156fcf535",
+   "native_symbol": "_vnode_authorize",
+   "evidence": "Same vnode_authorize wrapper: both begin bti c; ldrb w8,[x0,#0x71]; cmp w8,#8; b.ne; mov w0,#0; ret. Slow path loads vnode auth context global, calls the authorization helper, maps rc==1 to 0xd, and returns stored error when nonzero else mapped rc. Original differs only in newer struct/global offsets and PAC save sequence."
   },
   {
    "original": "0xfffffe000aee6638",
