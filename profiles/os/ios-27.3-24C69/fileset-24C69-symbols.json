@@ -791,6 +791,16 @@
    "original": "0xfffffe000b8bf498",
    "native_symbol": "_gIOAllCPUInitializedKey",
    "evidence": "Prior 24A446 reviewed profile records _gIOAllCPUInitializedKey as the OSSymbol key created from \"IOAllCPUInitialized\" in IOService::initialize and read by cpu_boot_thread, named by AppleARMPlatform and AppleARMWatchdogTimer kext pointers. 24C69 unresolved data target is referenced by exactly AppleARMPlatform and AppleARMWatchdogTimer and sits in IOService::initialize around +0x8c4; native _gIOAllCPUInitializedKey is the matching symbol."
+  },
+  {
+   "original": "0xfffffe0007044f88",
+   "native_symbol": "_empty_label",
+   "evidence": "Original __TEXT,__const target bytes are 8 zero bytes followed by 40 0xff bytes then \"@(#)VERSION: Darwin Kernel Version 27.3.0...\". Native _empty_label at 0xfffffff00703cd00 has the identical 8 zero + 40 0xff + \"@(#)VERSION: Darwin Kernel Version ...\" byte layout immediately before native ___kernelVersionString (0x703cd28); original ___kernelVersionString equivalent starts at 0x7044fb0. AppleARMWatchdogTimer references this exported label padding; byte-for-byte identity and relative layout before version string prove _empty_label."
+  },
+  {
+   "original": "0xfffffe000b851538",
+   "native_symbol": "_audio_active",
+   "evidence": "Original function _PROC_CROSSED_HIGH_WATERMARK__SEND_EXC_RESOURCE_AND_SUSPEND (0xad06a1c) reads word global at original offset 0x120: after testing byte config 0x7e15a91 it does adrp x8,0xb851000; ldr w8,[x8,#0x538]; cbz w8 skip; then checks task flag. Its mapped native counterpart at 0xfffffff007365c0c has the same control-flow block at native offset 0x20c..0x220: tests _disable_exc_resource_during_audio then ldr w8,[_audio_active at 0xfffffff007cd28d8]; cbz; then task flag. Therefore original word 0xb851538 is _audio_active; missing-data neighbor analysis also listed _audio_active among the intersection."
   }
  ]
 }
