@@ -132,6 +132,12 @@
    "evidence": "Original 0xad9bc38 is the thin copyin wrapper immediately after _vm_map_copyout: it tests w3, uses cinc to encode the original boolean as stage flags 0x100/0x101 (cinc w3,w8,ne with w8=0x100), then tail-branches to the large vm_map_copyin_internal at 0xad9bc4c. Native _vm_map_copyin is the corresponding 4-instruction wrapper bti c; cmp w3,#0; cset w3,ne; b _vm_map_copyin_internal (0xfffffff007427bc0). Newer original uses flag encoding in the same LSB while native encodes 0/1; wrapper semantics and sole internal callee match."
   },
   {
+   "original": "0xfffffe000ada07b8",
+   "original_sha256": "5fb51dd740f43c93bdf2a80fe754b033423025c869862799b89c4b5b92f72325",
+   "native_symbol": "_vm_map_page_size",
+   "evidence": "24C69 original 0xada07b8 is the 32-byte twin of already mapped _vm_map_page_mask at 0xad967a0: cbz x0 -> default shift 14, else ldrb w8,[x0,#0x2c]; then mov w9,#1; lsl w0,w9,w8; ret. Native _vm_map_page_size is the corresponding named function and has exactly the same NULL/shift/mov w9,#1/lsl w0,w9,w8/ret logic (reading its own newer map layout shift at [x0,#0x44] with PAGE_SHIFT fallback)."
+  },
+  {
    "original": "0xfffffe000adcbf64",
    "original_sha256": "bc74c5dddea0fba3483910e52839bb71601ab89dbf3f4b14b63eb85d28acc4c8",
    "native_symbol": "_upl_page_present",
@@ -398,8 +404,8 @@
   {
    "original": "0xfffffe000b1c07e8",
    "original_sha256": "461f0cd8c82fda303d244bd2e7d866dfa0a3a0e88e4e29eeaa32547988cb1a92",
-   "native_symbol": "_btlog_get_type",
-   "evidence": "entire 12-byte function is byte-identical to four native functions; selected an otherwise unbound exact twin (bti c; ldrb w0,[x0]; ret)"
+   "native_symbol": "_launch_constraint_data_get_launch_type",
+   "evidence": "CORRECTED: original 0xb1c07e8 is the 12-byte ldrb w0,[x0];ret function immediately after _cs_get_cdhash in the code-signing/launch-constraint region. Native _launch_constraint_data_get_launch_type is the identical 12-byte ldrb getter and sits immediately after native _cs_get_cdhash. The earlier _btlog_get_type mapping matched only the 3-instruction shape but ignored source neighborhood/semantics; 24A446 reviewed profile also names this exact leaf _launch_constraint_data_get_launch_type."
   },
   {
    "original": "0xfffffe000b1fb988",
@@ -610,6 +616,12 @@
    "original_sha256": "646446d2d43715d993ba68967d36da919d6f19bf63d72e11554b48d555b3889a",
    "native_symbol": "__ZN9IOService11Stop_InvokeE5IORPCP15OSMetaClassBasePFiS2_PS_E",
    "evidence": "Prior 24A446 profile records Stop_Invoke directly after Start_Invoke at 284 bytes and called out by the same IOKit kext tables. 24C69 original 0xb3ccfbc is the next 288-byte wrapper after Start_Invoke at 0xb3cce9c and before the remaining Invoke block; native free symbol Stop_Invoke is the matching named method."
+  },
+  {
+   "original": "0xfffffe000b3cfffc",
+   "original_sha256": "bc08ee4502d4fd37bee1976757b468391ba4ba9c65fe5e2d08d1045669a5af37",
+   "native_symbol": "__ZN9IOService17CreatePMAssertionEjPybPFiP15OSMetaClassBase5IORPCE",
+   "evidence": "Original 0xb3cfffc is the sole 480-byte function between mapped StateNotificationItemCopy and Stop_async. Its ABI uses five arguments and saves x4 (the callback function pointer) in x19; demangled IOService::CreatePMAssertion(unsigned int,uint64_t*,bool,int(*)(OSMetaClassBase*,IORPC)) has exactly callback in x4, whereas ReleasePMAssertion has callback in x2. Original builds the IORPC structure and calls OSMetaClassBase::Invoke. Native free CreatePMAssertion is the unique matching named method in the ordered gap and has highest normalized instruction similarity (0.719 vs 0.648 for Release)."
   },
   {
    "original": "0xfffffe000b443634",
