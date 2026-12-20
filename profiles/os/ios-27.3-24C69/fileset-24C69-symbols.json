@@ -408,6 +408,24 @@
    "evidence": "CORRECTED: original 0xb1c07e8 is the 12-byte ldrb w0,[x0];ret function immediately after _cs_get_cdhash in the code-signing/launch-constraint region. Native _launch_constraint_data_get_launch_type is the identical 12-byte ldrb getter and sits immediately after native _cs_get_cdhash. The earlier _btlog_get_type mapping matched only the 3-instruction shape but ignored source neighborhood/semantics; 24A446 reviewed profile also names this exact leaf _launch_constraint_data_get_launch_type."
   },
   {
+   "original": "0xfffffe000b1c07f4",
+   "original_sha256": "6f37a810e8613d372d9568353d5d8d99bca1b7ebd0c6fd64bf2a3a558ad5c9aa",
+   "native_symbol": "_launch_constraint_data_get_is_exec",
+   "evidence": "Original is 16-byte bti c; ldrb w8,[x0,#1]; and w0,w8,#1; ret, in launch-constraint/code-signing block immediately after launch_type getter at b1c07e8. The upstream Darwin26 launch-constraint KPI patch (now included in this profile after darwin26-kpi.patch) defines and exports launch_constraint_data_get_is_exec reading lcd->is_exec. Upstream struct launch_constraint_data lays out launch_type at0, is_exec at +1, caller_is_platform_binary at +2, caller_is_xpc_launcher at +3, matching this exact accessor and order."
+  },
+  {
+   "original": "0xfffffe000b1c0804",
+   "original_sha256": "47f2973b79bcf02af9ef8e18df796c6415c9e062ad6fd45c283008ce6a2376ba",
+   "native_symbol": "_launch_constraint_data_get_caller_is_platform_binary",
+   "evidence": "Original is 16-byte bti c; ldrb w8,[x0,#2]; and w0,w8,#1; ret in the same launch_constraint_data getter sequence. Upstream Darwin26 launch-constraint KPI patch now applied by the profile defines/exports launch_constraint_data_get_caller_is_platform_binary reading lcd->caller_is_platform_binary at struct offset +2, exactly matching this accessor."
+  },
+  {
+   "original": "0xfffffe000b1c0814",
+   "original_sha256": "52b0d0ef33f8094b29d4f8b6695d203ac0ab4d0b2c4c1949971dc23c189c472f",
+   "native_symbol": "_launch_constraint_data_get_caller_is_xpc_launcher",
+   "evidence": "Original is 16-byte bti c; ldrb w8,[x0,#3]; and w0,w8,#1; ret in the same getter sequence. Upstream Darwin26 launch-constraint KPI patch now applied by the profile defines/exports launch_constraint_data_get_caller_is_xpc_launcher reading lcd->caller_is_xpc_launcher at struct offset +3, exactly matching this accessor."
+  },
+  {
    "original": "0xfffffe000b1fb988",
    "original_sha256": "711e5b617d9438163db369e501b175d074a353ddaba2e583dd4fd98630b52747",
    "native_symbol": "_proc_parent",
