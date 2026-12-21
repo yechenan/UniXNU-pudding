@@ -289,7 +289,7 @@ jobs:
 
               link_rc = invoke(
                   sdk + [
-                      "ld", "-static", "-kernel", "-arch", "arm64e",
+                      "ld", "-static", "-kernel", "-arch", "arm64e", "-version_load_command",
                       "-platform_version", "ios", "27.3", "27.3",
                       "-e", "_r24_entry", "-undefined", "error",
                       "-o", str(output_path), str(object_path), str(support_path),
