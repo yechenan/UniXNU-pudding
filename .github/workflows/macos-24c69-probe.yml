@@ -1,7 +1,7 @@
 # Standalone probe for later authorized use. Planned default-branch placement:
 # <device-repo>/.github/workflows/macos-24c69-probe.yml
 # No checkout, repository script, artifact, release, token, or user data is used.
-name: macOS 26 Xcode arm64e kernel ABI probe
+name: macOS 26 Intel Xcode arm64e kernel ABI probe
 
 on:
   push:
@@ -16,7 +16,7 @@ permissions:
 jobs:
   abi_probe:
     name: Xcode arm64e -mkernel raw-header probe
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 10
     permissions:
       contents: read
