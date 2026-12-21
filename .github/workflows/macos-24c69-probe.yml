@@ -1,7 +1,7 @@
-# Standalone probe for later authorized use. Planned default-branch placement:
+# Standalone link-only probe for later authorized use. Planned branch placement:
 # <device-repo>/.github/workflows/macos-24c69-probe.yml
 # No checkout, repository script, artifact, release, token, or user data is used.
-name: macOS 26 Intel Xcode arm64e kernel ABI probe
+name: macOS 26 Intel Xcode arm64e kernel ABI link probe
 
 on:
   push:
@@ -15,18 +15,17 @@ permissions:
 
 jobs:
   abi_probe:
-    name: Xcode arm64e -mkernel raw-header probe
+    name: Xcode arm64e -mkernel object gate and static kernel link probe
     runs-on: macos-26-intel
     timeout-minutes: 10
     permissions:
       contents: read
     steps:
-      - name: Compile a minimal kernel object and check its raw uint32 subtype
+      - name: Gate the compiled object, link an unexecuted synthetic entry, and verify the executable
         shell: bash
         run: |
           set -euo pipefail
-          test "$(uname -s)" = Darwin
-          work="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/r24-abi.XXXXXX")"
+          work="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/r24-kernel.XXXXXX")"
           trap 'rm -rf "$work"' EXIT
 
           cat > "$work/probe.c" <<'C'
@@ -56,38 +55,327 @@ jobs:
           }
           C
 
-          xcrun --sdk iphoneos clang --version
-          xcrun --sdk iphoneos --show-sdk-path
-          xcrun --sdk iphoneos clang \
-            -target arm64e-apple-ios27.3 -mkernel \
-            -ffreestanding -O2 -std=c11 -fno-builtin -fno-common \
-            -c "$work/probe.c" -o "$work/probe.o"
+          cat > "$work/link_support.c" <<'C'
+          /* Synthetic definitions and entry point for linking only. Never executed. */
+          int r24_external_data = 0x24c69;
 
-          python3 -I - "$work/probe.o" <<'PY'
+          __attribute__((noinline, used)) int r24_external_call(int value)
+          {
+              return value - 7;
+          }
+
+          __attribute__((noreturn, used)) void r24_entry(void)
+          {
+              for (;;) {
+                  __asm__ volatile("wfe" ::: "memory");
+              }
+          }
+          C
+
+          python3 -I - "$work" <<'PY'
           import pathlib
+          import shlex
           import struct
+          import subprocess
           import sys
+          import traceback
 
-          image = pathlib.Path(sys.argv[1])
-          with image.open("rb") as stream:
-              header = stream.read(32)
-          if len(header) < 32:
-              raise SystemExit("FAIL: truncated Mach-O header")
-          magic, cputype, cpusubtype, filetype = struct.unpack_from("<IIII", header)
-          print(
-              f"magic=0x{magic:08x} cputype=0x{cputype:08x} "
-              f"raw_cpusubtype=0x{cpusubtype:08x} filetype={filetype}"
-          )
-          if magic != 0xfeedfacf:
-              raise SystemExit("FAIL: not a little-endian MH_MAGIC_64 object")
-          if cputype != 0x0100000c:
-              raise SystemExit("FAIL: CPU type is not ARM64")
-          if filetype != 1:
-              raise SystemExit("FAIL: output is not an MH_OBJECT")
-          if cpusubtype != 0xc0000002:
-              raise SystemExit(
-                  "FAIL: raw uint32 cpusubtype differs from 0xc0000002; "
-                  "the generated header is left untouched"
+          MH_MAGIC_64 = 0xFEEDFACF
+          CPU_TYPE_ARM64 = 0x0100000C
+          ARM64E_KERNEL_RAW = 0xC0000002
+          MH_OBJECT = 1
+          MH_EXECUTE = 2
+          LC_BUILD_VERSION = 0x32
+          LC_VERSION_MIN_IPHONEOS = 0x25
+          PLATFORM_IOS = 2
+          EXPECTED_MINOS = (27 << 16) | (3 << 8)
+
+          work = pathlib.Path(sys.argv[1])
+          object_path = work / "probe.o"
+          support_path = work / "link_support.o"
+          output_path = work / "kernel.probe"
+
+          # Numeric-only notice fields. Error categories:
+          # 0 pass; 1 host; 10 toolchain probe; 11/12/13 object clang/header/ABI;
+          # 21 support clang; 31 ld; 32 executable header; 40 executable ABI;
+          # 41 executable platform; 42 executable minimum OS; 50/51 nm/count;
+          # 60 unexpected validator error.
+          metrics = {
+              "host_darwin": 0,
+              "object_cc_rc": -1,
+              "object_magic": -1,
+              "object_cputype": -1,
+              "object_raw_cpusubtype": -1,
+              "object_filetype": -1,
+              "object_platform": -1,
+              "object_minos_raw": -1,
+              "object_abi_ok": 0,
+              "support_cc_rc": -1,
+              "ld_rc": -1,
+              "exec_magic": -1,
+              "exec_cputype": -1,
+              "exec_raw_cpusubtype": -1,
+              "exec_filetype": -1,
+              "exec_platform": -1,
+              "exec_minos_raw": -1,
+              "exec_ios_major": -1,
+              "exec_ios_minor": -1,
+              "exec_ios_patch": -1,
+              "exec_format_ok": 0,
+              "exec_platform_ok": 0,
+              "exec_minos_ok": 0,
+              "nm_rc": -1,
+              "undefined_count": -1,
+              "undefined_ok": 0,
+              "probe_ok": 0,
+              "error_category": 0,
+          }
+
+
+          class ProbeAbort(Exception):
+              pass
+
+
+          class MachOError(Exception):
+              pass
+
+
+          def abort(category):
+              metrics["error_category"] = category
+              raise ProbeAbort()
+
+
+          def invoke(args, capture=False):
+              print("+ " + " ".join(shlex.quote(arg) for arg in args), flush=True)
+              try:
+                  return subprocess.run(
+                      args,
+                      check=False,
+                      text=True,
+                      stdout=subprocess.PIPE if capture else None,
+                      stderr=subprocess.PIPE if capture else None,
+                  )
+              except OSError as exc:
+                  print("probe: tool launch error: %s" % exc, file=sys.stderr, flush=True)
+                  return subprocess.CompletedProcess(args, 127, "", "")
+
+
+          def read_macho(path):
+              with path.open("rb") as stream:
+                  header = stream.read(32)
+                  if len(header) < 32:
+                      raise MachOError("truncated Mach-O header")
+                  (
+                      magic,
+                      cputype,
+                      cpusubtype,
+                      filetype,
+                      ncmds,
+                      sizeofcmds,
+                      flags,
+                      reserved,
+                  ) = struct.unpack("<IIIIIIII", header)
+                  commands = stream.read(sizeofcmds)
+              if len(commands) != sizeofcmds:
+                  raise MachOError("truncated Mach-O load commands")
+              info = {
+                  "magic": magic,
+                  "cputype": cputype,
+                  "raw_cpusubtype": cpusubtype,
+                  "filetype": filetype,
+                  "platform": -1,
+                  "minos": -1,
+              }
+              offset = 0
+              for _ in range(ncmds):
+                  if offset + 8 > len(commands):
+                      raise MachOError("truncated Mach-O load command")
+                  command, command_size = struct.unpack_from("<II", commands, offset)
+                  if command_size < 8 or offset + command_size > len(commands):
+                      raise MachOError("invalid Mach-O load command size")
+                  if command == LC_BUILD_VERSION:
+                      if command_size < 24:
+                          raise MachOError("truncated LC_BUILD_VERSION")
+                      platform, minos, sdk, tool_count = struct.unpack_from(
+                          "<IIII", commands, offset + 8
+                      )
+                      if info["platform"] == -1:
+                          info["platform"] = platform
+                          info["minos"] = minos
+                  elif command == LC_VERSION_MIN_IPHONEOS:
+                      if command_size < 16:
+                          raise MachOError("truncated LC_VERSION_MIN_IPHONEOS")
+                      minos, sdk = struct.unpack_from("<II", commands, offset + 8)
+                      if info["platform"] == -1:
+                          info["platform"] = PLATFORM_IOS
+                          info["minos"] = minos
+                  offset += command_size
+              return info
+
+
+          def record(prefix, info):
+              for source_key, metric_suffix in (
+                  ("magic", "magic"),
+                  ("cputype", "cputype"),
+                  ("raw_cpusubtype", "raw_cpusubtype"),
+                  ("filetype", "filetype"),
+                  ("platform", "platform"),
+                  ("minos", "minos_raw"),
+              ):
+                  metrics[prefix + metric_suffix] = info[source_key]
+
+
+          def run_probe():
+              if sys.platform != "darwin":
+                  print("FAIL: probe must run on Darwin")
+                  abort(1)
+              metrics["host_darwin"] = 1
+
+              sdk = ["xcrun", "--sdk", "iphoneos"]
+              version_rc = invoke(["xcrun", "--sdk", "iphoneos", "clang", "--version"]).returncode
+              sdk_rc = invoke(["xcrun", "--sdk", "iphoneos", "--show-sdk-path"]).returncode
+              if version_rc != 0 or sdk_rc != 0:
+                  print("FAIL: Xcode iPhoneOS toolchain probe failed")
+                  abort(10)
+
+              common = [
+                  "-target", "arm64e-apple-ios27.3", "-mkernel",
+                  "-ffreestanding", "-O2", "-std=c11", "-fno-builtin", "-fno-common",
+              ]
+              object_rc = invoke(
+                  sdk + ["clang"] + common + ["-c", str(work / "probe.c"), "-o", str(object_path)]
+              ).returncode
+              metrics["object_cc_rc"] = object_rc
+              if object_rc != 0:
+                  print("FAIL: object compilation failed")
+                  abort(11)
+
+              try:
+                  obj = read_macho(object_path)
+              except (MachOError, OSError) as exc:
+                  print("FAIL: %s" % exc)
+                  abort(12)
+              record("object_", obj)
+              print(
+                  "magic=0x%08x cputype=0x%08x raw_cpusubtype=0x%08x filetype=%d"
+                  % (obj["magic"], obj["cputype"], obj["raw_cpusubtype"], obj["filetype"])
               )
-          print("PASS: raw uint32 cpusubtype is 0xc0000002; no header was modified")
+              if obj["magic"] != MH_MAGIC_64:
+                  print("FAIL: not a little-endian MH_MAGIC_64 object")
+                  abort(13)
+              if obj["cputype"] != CPU_TYPE_ARM64:
+                  print("FAIL: CPU type is not ARM64")
+                  abort(13)
+              if obj["filetype"] != MH_OBJECT:
+                  print("FAIL: output is not an MH_OBJECT")
+                  abort(13)
+              if obj["raw_cpusubtype"] != ARM64E_KERNEL_RAW:
+                  print(
+                      "FAIL: raw uint32 cpusubtype differs from 0xc0000002; "
+                      "the generated header is left untouched"
+                  )
+                  abort(13)
+              metrics["object_abi_ok"] = 1
+              print("PASS: object raw uint32 cpusubtype is 0xc0000002; header untouched")
+
+              support_rc = invoke(
+                  sdk + ["clang"] + common
+                  + ["-c", str(work / "link_support.c"), "-o", str(support_path)]
+              ).returncode
+              metrics["support_cc_rc"] = support_rc
+              if support_rc != 0:
+                  print("FAIL: synthetic link support compilation failed")
+                  abort(21)
+
+              link_rc = invoke(
+                  sdk + [
+                      "ld", "-static", "-kernel", "-arch", "arm64e",
+                      "-platform_version", "ios", "27.3", "27.3",
+                      "-e", "_r24_entry", "-undefined", "error",
+                      "-o", str(output_path), str(object_path), str(support_path),
+                  ]
+              ).returncode
+              metrics["ld_rc"] = link_rc
+              if link_rc != 0:
+                  print("FAIL: Apple ld did not produce a linked executable")
+                  abort(31)
+
+              try:
+                  image = read_macho(output_path)
+              except (MachOError, OSError) as exc:
+                  print("FAIL: %s" % exc)
+                  abort(32)
+              record("exec_", image)
+              major = (image["minos"] >> 16) & 0xFFFF
+              minor = (image["minos"] >> 8) & 0xFF
+              patch = image["minos"] & 0xFF
+              metrics["exec_ios_major"] = major
+              metrics["exec_ios_minor"] = minor
+              metrics["exec_ios_patch"] = patch
+              print(
+                  "exec magic=0x%08x cputype=0x%08x raw_cpusubtype=0x%08x "
+                  "filetype=%d platform=%d ios=%d.%d.%d minos_raw=0x%08x"
+                  % (
+                      image["magic"], image["cputype"], image["raw_cpusubtype"],
+                      image["filetype"], image["platform"], major, minor, patch, image["minos"],
+                  )
+              )
+
+              format_ok = True
+              if image["magic"] != MH_MAGIC_64:
+                  print("FAIL: linked output is not a little-endian MH_MAGIC_64 image")
+                  format_ok = False
+              if image["cputype"] != CPU_TYPE_ARM64:
+                  print("FAIL: linked CPU type is not ARM64")
+                  format_ok = False
+              if image["raw_cpusubtype"] != ARM64E_KERNEL_RAW:
+                  print("FAIL: linked raw uint32 cpusubtype differs from 0xc0000002; header untouched")
+                  format_ok = False
+              if image["filetype"] != MH_EXECUTE:
+                  print("FAIL: linked output is not an MH_EXECUTE (filetype 2); header untouched")
+                  format_ok = False
+              if not format_ok:
+                  abort(40)
+              metrics["exec_format_ok"] = 1
+
+              if image["platform"] != PLATFORM_IOS:
+                  print("FAIL: linked platform is not iOS")
+                  abort(41)
+              metrics["exec_platform_ok"] = 1
+              if image["minos"] != EXPECTED_MINOS:
+                  print("FAIL: linked minimum iOS version is not 27.3")
+                  abort(42)
+              metrics["exec_minos_ok"] = 1
+
+              nm = invoke(["xcrun", "--sdk", "iphoneos", "nm", "-u", str(output_path)], capture=True)
+              metrics["nm_rc"] = nm.returncode
+              if nm.stderr:
+                  print(nm.stderr, end="", file=sys.stderr)
+              if nm.returncode != 0:
+                  print("FAIL: nm could not inspect the linked output")
+                  abort(50)
+              undefined = [line for line in nm.stdout.splitlines() if line.strip()]
+              metrics["undefined_count"] = len(undefined)
+              if undefined:
+                  print("FAIL: linked output has undefined symbols")
+                  abort(51)
+              metrics["undefined_ok"] = 1
+              metrics["probe_ok"] = 1
+              print("PASS: linked MH_EXECUTE, iOS 27.3, raw subtype 0xc0000002, zero undefined symbols")
+
+
+          try:
+              run_probe()
+          except ProbeAbort:
+              pass
+          except Exception:
+              traceback.print_exc()
+              metrics["error_category"] = 60
+
+          print(
+              "::notice title=r24-kernel-abi::"
+              + " ".join("%s=%d" % (key, value) for key, value in metrics.items()),
+              flush=True,
+          )
+          sys.exit(0 if metrics["probe_ok"] == 1 and metrics["error_category"] == 0 else 1)
           PY
