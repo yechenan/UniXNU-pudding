@@ -1,6 +1,4 @@
-# Placement on the reviewed CI branch: .github/workflows/pudding-24c69-baseline-r27.yml
-# Public baseline only (no local UFS/source-storage overlays). Offline draft; not dispatched.
-name: pudding 24C69 public baseline XNU build on macOS 26 Intel
+name: pudding 24C69 public baseline XNU build on macOS 26 Apple Silicon
 
 on:
   push:
@@ -19,7 +17,7 @@ concurrency:
 jobs:
   baseline:
     name: Public 24C69 baseline build and strict checks
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 105
     permissions:
       contents: read
@@ -79,8 +77,8 @@ jobs:
           cat ../reports/inputs.json
           ./unixnu userdata --dry-run "${args[@]}" > ../reports/windows.log
 
-      - name: Install original macOS tools and validate the public board DTB
-        timeout-minutes: 15
+      - name: Install original macOS tools
+        timeout-minutes: 20
         working-directory: UniXNU
         run: |
           set -euo pipefail
@@ -91,6 +89,12 @@ jobs:
           fi
           echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
           echo "$(brew --prefix lld)/bin" >> "$GITHUB_PATH"
+
+      - name: Validate the public board DTB
+        timeout-minutes: 3
+        working-directory: UniXNU
+        run: |
+          set -euo pipefail
           dtc -I dts -O dtb -i ../device/soc/sm8850/dts -o ../reports/pudding.dtb ../device/dts/pudding.dts
           test "$(fdtget -tx ../reports/pudding.dtb /memory@8c0000000 reg)" = '8 c0000000 1 40000000'
 
