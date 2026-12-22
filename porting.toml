@@ -29,7 +29,8 @@ findings = [
   "bootimg header v4 confirmed (TWRP BoardConfig BOARD_BOOT_HEADER_VERSION=4, pagesize 4096, boot partition 0x6000000).",
   "2026-11-30: board.toml kernel_args includes sheng-aks=1, offline-key-events=1 and offline-keystore=0 matching drivers/PuddingAksCallbacks.cpp; all three values verified in payload readback.",
   "2026-12-06/07: Combined offline AKS callbacks, tmpfs /private/var overlay, and lite disabled.plist achieved zero-crash iPadOS 17.7.11 Hello (e572dbba), full Batch 1+2 peripheral bring-up (eec46e74), and direct SpringBoard entry via pudding_skip_setup=1 (a0ad1296).",
-  "2026-12-08/11: Upgraded AppleKeyStoreState to 309cf585 with native_aks_device_id() in drivers/PuddingAksCallbacks.cpp (accepting both aks=1 and sheng-aks=1), added .gitignore guards for local proprietary GPU firmware headers, and verified Simplified Chinese (zh-Hans-CN) default locale through SpringBoard (ebd231e6, 4e735228)."
+  "2026-12-08/11: Upgraded AppleKeyStoreState to 309cf585 with native_aks_device_id() in drivers/PuddingAksCallbacks.cpp (accepting both aks=1 and sheng-aks=1), added .gitignore guards for local proprietary GPU firmware headers, and verified Simplified Chinese (zh-Hans-CN) default locale through SpringBoard (ebd231e6, 4e735228).",
+  "r29: Prepared the isolated public-baseline workflow .github/workflows/pudding-24c69-arm15-r29.yml for branch ci/pudding-24c69-arm15-r29 on the macOS 15 Apple Silicon pool; it covers the public baseline only, excludes the local UFS overlay, and has not been verified to pass."
 ]
 completion = ["All source pins resolve; every selected component has a record; status shows the intended overrides and patch order."]
 limits = [
@@ -41,7 +42,8 @@ evidence = [
   { kind = "source", reference = "drivers/PuddingAksCallbacks.cpp", result = "Offline AppleKeyStoreState (309cf585) board callbacks and native_aks_device_id() for 21H461 userland." },
   { kind = "source", reference = "scripts/vendor/AppleKeyStoreState/NativeKeyStoreEvents.cpp", result = "Upgraded upstream AppleKeyStoreState 309cf585 software keybag and wrap/unwrap implementation." },
   { kind = "source", reference = "scripts/build-pudding-aks-callbacks.py", result = "Builds libPuddingAksCallbacks.a for the assembled XNU tree." },
-  { kind = "source", reference = "docs/BRINGUP_STATUS.md", result = "Documents the 2026-12-06 through 2026-12-11 hardware milestones and SHA-256 verification ledger." }
+  { kind = "source", reference = "docs/BRINGUP_STATUS.md", result = "Documents the 2026-12-06 through 2026-12-11 hardware milestones and SHA-256 verification ledger." },
+  { kind = "source", reference = ".github/workflows/pudding-24c69-arm15-r29.yml", result = "Prepared r29 public-baseline full XNU build and strict-check workflow for the macOS 15 Apple Silicon pool on branch ci/pudding-24c69-arm15-r29; it does not include the local UFS overlay, and no passing run is claimed." }
 ]
 
 [[area]]

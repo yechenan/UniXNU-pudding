@@ -1,0 +1,230 @@
+name: pudding 24C69 public baseline XNU build on macOS 15 Apple Silicon
+
+on:
+  push:
+    branches:
+      - ci/pudding-24c69-arm15-r29
+    paths:
+      - ".github/workflows/pudding-24c69-arm15-r29.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pudding-24c69-arm15-r29-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  baseline:
+    name: Public 24C69 baseline build and strict checks
+    runs-on: macos-15
+    timeout-minutes: 105
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      UNIXNU_IPSW_JOBS: "4"
+    steps:
+      - name: Checkout pinned public device baseline
+        uses: actions/checkout@v5
+        with:
+          repository: yechenan/UniXNU-pudding
+          ref: a8e647d536f25e097897c555f4ca0b90e89d0f86
+          path: device
+          persist-credentials: false
+
+      - name: Checkout pinned public UniXNU builder with submodules
+        uses: actions/checkout@v5
+        with:
+          repository: UniXNU/UniXNU
+          ref: 7b1237932be1c66c85b39ddb702e1473deb1cc3b
+          path: UniXNU
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Confirm both public inputs and select the original 24C69 profile
+        env:
+          DEVICE_PIN: a8e647d536f25e097897c555f4ca0b90e89d0f86
+          UNIXNU_PIN: 7b1237932be1c66c85b39ddb702e1473deb1cc3b
+        run: |
+          set -euo pipefail
+          test "$(uname -s)" = Darwin
+          test "$(git -C device rev-parse HEAD)" = "$DEVICE_PIN"
+          test "$(git -C UniXNU rev-parse HEAD)" = "$UNIXNU_PIN"
+          mkdir -p reports
+          python3 -I device/scripts/check-pudding.py | tee reports/board.log
+          test ! -e UniXNU/profiles/os/ios-27.3-24C69
+          cp -R device/profiles/os/ios-27.3-24C69 UniXNU/profiles/os/
+          cp device/profiles/os/ios-27.3-24C69/fileset-24C69-symbols.json UniXNU/kits/XnuPrelink/fixtures/
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+          python3 -I -c 'import tomllib'
+
+      - name: Original public input checks and donor fetch
+        working-directory: UniXNU
+        run: |
+          set -euo pipefail
+          d="$GITHUB_WORKSPACE/device"
+          args=(-D "$d" --local-module "soc:sm8850=$d/soc/sm8850")
+          ./unixnu defconfig pudding_ios27_defconfig "${args[@]}"
+          ./unixnu status --json "${args[@]}" > ../reports/status.json
+          ./unixnu ipsw fetch "${args[@]}"
+          python3 "$d/scripts/check-24c69.py" ../reports/status.json > ../reports/inputs.json
+          cat ../reports/inputs.json
+          ./unixnu userdata --dry-run "${args[@]}" > ../reports/windows.log
+
+      - name: Install original macOS tools
+        timeout-minutes: 20
+        working-directory: UniXNU
+        run: |
+          set -euo pipefail
+          brew install llvm lld cmake ninja dtc mtools
+          if ! command -v unifdef >/dev/null; then
+            brew install unifdef
+            echo "$(brew --prefix unifdef)/bin" >> "$GITHUB_PATH"
+          fi
+          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
+          echo "$(brew --prefix lld)/bin" >> "$GITHUB_PATH"
+
+      - name: Validate the public board DTB
+        timeout-minutes: 3
+        working-directory: UniXNU
+        run: |
+          set -euo pipefail
+          dtc -I dts -O dtb -i ../device/soc/sm8850/dts -o ../reports/pudding.dtb ../device/dts/pudding.dts
+          test "$(fdtget -tx ../reports/pudding.dtb /memory@8c0000000 reg)" = '8 c0000000 1 40000000'
+
+      - name: Fetch pinned public source packages
+        timeout-minutes: 15
+        working-directory: UniXNU
+        run: |
+          set -euo pipefail
+          d="$GITHUB_WORKSPACE/device"
+          args=(-D "$d" --local-module "soc:sm8850=$d/soc/sm8850")
+          ./unixnu fetch "${args[@]}"
+
+      - name: Build XNU and run the original strict prelink
+        timeout-minutes: 55
+        working-directory: UniXNU
+        run: |
+          set -euo pipefail
+          d="$GITHUB_WORKSPACE/device"
+          args=(-D "$d" --local-module "soc:sm8850=$d/soc/sm8850")
+          ./unixnu build kernel "${args[@]}" 2>&1 | tee ../reports/kernel-build.log
+
+      - name: Strictly verify fresh public-baseline outputs and emit notices
+        run: |
+          set -euo pipefail
+          python3 -I - <<'PY'
+          import hashlib
+          import json
+          import re
+          import struct
+          import subprocess
+          from pathlib import Path
+
+          out = Path("UniXNU/out/pudding/ios-27.3-24C69/pudding_ios27")
+          kernel_dir = out / "kernel"
+          report = json.loads((kernel_dir / "kernel.json").read_text(encoding="utf-8"))
+          pins = json.loads(Path("reports/inputs.json").read_text(encoding="utf-8"))
+          candidate = kernel_dir / "kernel.macho"
+          native = out / "tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837/mach.development.bcm2837.unstripped.noctf"
+          reference = out / "tree/build/xnu/fileset-reference/mach.release.bcm2837.unstripped.noctf"
+          kernelcache = Path("UniXNU/out/ipsw/24C69/kernelcache.decompressed")
+
+          def digest(path):
+              h = hashlib.sha256()
+              with path.open("rb") as stream:
+                  for block in iter(lambda: stream.read(1024 * 1024), b""):
+                      h.update(block)
+              return h.hexdigest()
+
+          for path in (kernel_dir / "kernel.json", candidate, native, reference, kernelcache):
+              if not path.is_file() or path.is_symlink():
+                  raise SystemExit(f"strict gate: missing or non-regular input: {path}")
+
+          pinned_cache = "0ffe82c125aca932857f50692b69af118d1c13ce511f4c0ab93a24a52582436f"
+          closure = report.get("closure")
+          required_flags = (
+              report.get("format") == "MH_FILESET",
+              report.get("mapping_complete") is True,
+              report.get("allow_missing") is False,
+              report.get("candidate_written") is True,
+              report.get("missing") == {},
+              report.get("stubbed") == {},
+              report.get("stub_symbol") is None,
+              isinstance(closure, list) and len(closure) == 38 and len(set(closure)) == 38,
+              isinstance(pins.get("closure"), list) and len(pins["closure"]) == 38,
+              sorted(closure or []) == sorted(pins.get("closure", [])),
+              report.get("inputs", {}).get("entry") == "com.apple.kernel",
+              report.get("inputs", {}).get("kernelcache_sha256") == pins.get("verified_files", {}).get("kernelcache.decompressed") == pinned_cache == digest(kernelcache),
+              report.get("inputs", {}).get("native_sha256") == digest(native),
+              report.get("reference_sha256") == digest(reference),
+              report.get("candidate_sha256") == digest(candidate),
+              report.get("candidate_bytes") == candidate.stat().st_size,
+          )
+          if not all(required_flags):
+              raise SystemExit("strict gate failed: fresh baseline report/hash/closure criteria not met")
+
+          def header(path):
+              with path.open("rb") as stream:
+                  raw = stream.read(16)
+              if len(raw) != 16:
+                  raise SystemExit(f"strict gate failed: truncated Mach-O header: {path.name}")
+              magic, cputype, cpusubtype, filetype = struct.unpack("<IIII", raw)
+              return magic, cputype, cpusubtype, filetype
+
+          c_magic, c_cpu, c_subtype, c_filetype = header(candidate)
+          n_magic, n_cpu, n_subtype, n_filetype = header(native)
+          if (c_magic, c_cpu, c_subtype, c_filetype) != (0xFEEDFACF, 0x0100000C, 0xC0000002, 12):
+              raise SystemExit("strict gate failed: candidate is not ARM64 MH_FILESET with raw subtype 0xc0000002")
+          if (n_magic, n_cpu, n_subtype, n_filetype) != (0xFEEDFACF, 0x0100000C, 0xC0000002, 2):
+              raise SystemExit(
+                  f"strict gate failed: fresh native raw cpusubtype is 0x{n_subtype:08x}, filetype={n_filetype}; "
+                  "expected ARM64 MH_EXECUTE raw cpusubtype 0xc0000002"
+              )
+
+          nm = subprocess.run(["xcrun", "nm", "-u", str(native)], text=True, capture_output=True)
+          undefined = [line.strip() for line in nm.stdout.splitlines() if line.strip()]
+          if nm.returncode != 0 or undefined:
+              raise SystemExit(f"strict gate failed: fresh native nm undefined count={len(undefined)} rc={nm.returncode}")
+
+          candidate_sha = report["candidate_sha256"]
+          native_sha = report["inputs"]["native_sha256"]
+          summary = (
+              "PUBLIC BASELINE ONLY - original public profile/scripts, no local UFS overlay; mapping/parser checks are not boot qualification. "
+              f"format={report['format']} candidate_sha256={candidate_sha} candidate_bytes={report['candidate_bytes']} "
+              f"candidate_raw_cpusubtype=0x{c_subtype:08x} native_sha256={native_sha} native_raw_cpusubtype=0x{n_subtype:08x} native_filetype={n_filetype} "
+              f"native_nm_undefined=0 closure={len(closure)} missing={len(report['missing'])} stubbed={len(report['stubbed'])} "
+              f"mapping_complete={report['mapping_complete']} allow_missing={report['allow_missing']} "
+              f"reference_sha256={report['reference_sha256']} kernelcache_sha256={pinned_cache}"
+          )
+          print(f"::notice title=24C69 public baseline candidate::{summary}")
+
+          stats = report.get("statistics", {})
+          numeric = []
+          if isinstance(stats, dict):
+              for key, value in sorted(stats.items()):
+                  if not isinstance(key, str) or not re.fullmatch(r"[A-Za-z0-9_]{1,80}", key):
+                      continue
+                  if type(value) is int:
+                      numeric.append(f"{key}={value}")
+                  elif isinstance(value, dict):
+                      for subkey, subvalue in sorted(value.items()):
+                          if isinstance(subkey, str) and re.fullmatch(r"[A-Za-z0-9_]{1,80}", subkey) and type(subvalue) is int:
+                              numeric.append(f"{key}.{subkey}={subvalue}")
+          print("::notice title=24C69 public baseline statistics::" + " ".join(numeric[:100]))
+          PY
+
+      - name: Run the unmodified original DarwinBoot fileset parser test
+        timeout-minutes: 10
+        working-directory: UniXNU
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          set -euo pipefail
+          python3 drivers/DarwinBoot/Test/test-kernel-parser.py out/pudding/ios-27.3-24C69/pudding_ios27/kernel/kernel.macho
